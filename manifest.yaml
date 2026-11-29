@@ -287,6 +287,10 @@ pull_requests:
     title: "feat(focuser): add DRV8825 driver for 28BYJ-48 and NEMA17"
     author: "TN-1"
 
+  - id: 3387
+    title: "Add generic mechanical shutter and cover control"
+    author: "TN-1"
+
   - id: 3116
     title: "Feature: Test Suite"
     author: "TN-1"
