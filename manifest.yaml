@@ -301,6 +301,10 @@ pull_requests:
     title: "Fix night/day shared state and STATUS updates when daytime capture is disabled"
     author: "TN-1"
 
+  - id: 3396
+    title: "Add local Ecowitt HTTP API sensor support"
+    author: "TN-1"
+
   - id: 3116
     title: "Feature: Test Suite"
     author: "TN-1"
