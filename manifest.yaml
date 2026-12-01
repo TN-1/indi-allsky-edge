@@ -26,7 +26,7 @@ pull_requests:
     author: "DeepakJaggupalli"
 
   - id: 3049
-    title: "Feature: Adds script to generate screenshots"
+    title: "Feature: Adds script to generate screenshots + includes new (not great) screenshots"
     author: "TN-1"
 
   - id: 3112
@@ -118,7 +118,7 @@ pull_requests:
     author: "TN-1"
 
   - id: 3320
-    title: "feat(config): simple and expert settings mode with live search"
+    title: "Add simple/expert mode toggle to config, Add auto config settings based on system specs"
     author: "TN-1"
 
   - id: 3321
@@ -126,21 +126,11 @@ pull_requests:
     author: "TN-1"
 
   - id: 3323
-    title: "testing: harden qa script: verify authenticated web route rendering and live WSGI socket binding"
+    title: "fix(WTForms 3.3) testing: harden qa script: verify authenticated web route rendering and live WSGI socket binding"
     author: "TN-1"
 
-  - id: 3332
-    title: "Bump the npm-dependencies group with 2 updates"
-    author: "dependabot[bot]"
-
-  - id: 3333
-    title: "Bump the python-dependencies group in /requirements with 36 updates"
-    author: "dependabot[bot]"
-    excluded: true
-    reason: "Redundant due to PR #3337"
-
   - id: 3337
-    title: "refactor(requirements): modernize dependency manifests and isolate legacy targets"
+    title: "refactor(requirements): modernise requirements and isolate legacy requirements files"
     author: "TN-1"
 
   - id: 3338
@@ -204,7 +194,7 @@ pull_requests:
     author: "TN-1"
 
   - id: 3361
-    title: "Add ADS-B aircraft reticle overlay for saved images and VirtualSky Web UI"
+    title: "Add ADS-B aircraft and satellite reticle overlays for saved images and VirtualSky Web UI"
     author: "TN-1"
 
   - id: 3363
@@ -289,6 +279,26 @@ pull_requests:
 
   - id: 3387
     title: "Add generic mechanical shutter and cover control"
+    author: "TN-1"
+
+  - id: 3392
+    title: "Bump python from 3.13-slim to 3.15-slim in /docker in the docker-images group"
+    author: "dependabot[bot]"
+    excluded: true
+    reason: "Excluded in manifest"
+
+  - id: 3393
+    title: "Bump the npm-dependencies group across 1 directory with 5 updates"
+    author: "dependabot[bot]"
+
+  - id: 3394
+    title: "Bump the python-dependencies group across 1 directory with 38 updates"
+    author: "dependabot[bot]"
+    excluded: true
+    reason: "Redundant due to PR #3337"
+
+  - id: 3395
+    title: "Fix night/day shared state and STATUS updates when daytime capture is disabled"
     author: "TN-1"
 
   - id: 3116
