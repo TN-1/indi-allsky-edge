@@ -74,6 +74,7 @@ Welcome to the indi-allsky wiki!
 * [Fan Control](Fan-Control)
 * [Focuser](Focuser-Device)
 * [Live Focus and Autofocus](Live-Focus)
+* [Shutter Control](Shutter-Control)
 * [GPIO Permissions](GPIO-Permissions)
 * [Disable LEDs](Disable-LEDs)
 * [Raspberry Pi Watchdog](Raspberry-Pi-Watchdog)
