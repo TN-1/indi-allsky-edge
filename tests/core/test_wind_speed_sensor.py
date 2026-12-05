@@ -186,6 +186,98 @@ def test_windspeed_settings_group_visibility_and_units(sensor_slot, classname, u
     assert camera_template.count('form_config.WINDSPEED_DISPLAY(') == 1
 
 
+def _label_processor(config, sensors_temp_av, sensors_user_av, night_av):
+    # Execute the real get_image_label() without the processing module's flask/dbus imports.
+    import ast
+    import io
+    import logging
+    from collections import defaultdict
+    from fractions import Fraction
+    from multiprocessing import Array
+
+    from indi_allsky import constants
+
+    source = Path(__file__).resolve().parents[2] / 'indi_allsky' / 'processing.py'
+    cls = next(node for node in ast.parse(source.read_text(encoding='utf-8')).body
+               if isinstance(node, ast.ClassDef) and node.name == 'ImageProcessor')
+    cls.body = [node for node in cls.body if (
+        isinstance(node, ast.Assign) and node.targets[0].id == 'cardinal_directions'
+    ) or (isinstance(node, ast.FunctionDef) and node.name in (
+        'astrometric_data', 'camera_sqm_raw_mag', 'get_image_label', 'get_extra_text',
+        'get_adsb_aircraft_text', 'get_satellite_tracking_text',
+    ))]
+    namespace = dict(
+        constants=constants, Fraction=Fraction, Path=Path, io=io, logger=logging.getLogger('indi_allsky'),
+    )
+    exec(compile(ast.Module(body=[cls], type_ignores=[]), 'processing-label-methods', 'exec'), namespace)
+
+    processor = namespace['ImageProcessor']()
+    processor.config = config
+    processor.sensors_temp_av = sensors_temp_av
+    processor.sensors_user_av = sensors_user_av
+    processor.night_av = night_av
+    processor.position_av = Array('f', [0.0, 0.0, 0.0, 0.0, 0.0])
+    processor.stack_count = 1
+    processor._camera_sqm_raw_mag = 0.0
+    processor._astrometric_data = defaultdict(float)
+    return processor
+
+
+def test_wind_speed_flows_from_sensor_worker_to_image_label(gpio_backend, monkeypatch):
+    from datetime import datetime
+    from multiprocessing import Array
+
+    from indi_allsky import constants
+    from indi_allsky.sensor import SensorWorker
+
+    device, factory = gpio_backend
+    clock = [100.0]
+    monkeypatch.setattr(wind_sensor.time, 'monotonic', lambda: clock[0])
+    config = {
+        'WINDSPEED_DISPLAY': 'kph',
+        'IMAGE_LABEL_TEMPLATE': 'Wind {wind_speed:0.1f} km/h\nSlot {sensor_user_10:0.1f}',
+        'TEMP_SENSOR': {
+            'A_CLASSNAME': 'blinka_wind_speed_sensor_wh_sp_ws01',
+            'A_USER_VAR_SLOT': 'sensor_user_10',
+            'A_PIN_1': 'D24',
+        },
+    }
+    sensors_temp_av = Array('f', [0.0] * 60)
+    sensors_user_av = Array('f', [0.0] * 110)
+    night_av = Array('i', [0, 0])
+    worker = SensorWorker(
+        0, config, None, None, sensors_temp_av, sensors_user_av, night_av, Array('f', [0.0] * 10),
+    )
+    worker.init_sensors()
+    assert isinstance(worker.sensors[0], wind_sensor.WindSpeedSensorWhSpWs01)
+    factory.assert_called_once_with(24, pull_up=True, bounce_time=0.02)
+
+    for pulse_index in range(10):
+        device.when_pressed()
+    clock[0] = 102.0
+    worker.update_sensors()
+
+    assert sensors_user_av[constants.SENSOR_USER_WIND_SPEED] == pytest.approx(12.0, rel=1e-5)
+    assert sensors_user_av[10] == pytest.approx(12.0, rel=1e-5)
+
+    processor = _label_processor(config, sensors_temp_av, sensors_user_av, night_av)
+    now = datetime(2026, 1, 1, 12, 0, 0)
+    i_ref = SimpleNamespace(
+        exposure=1.0, gain=0, exp_date=now, exp_date_utc=now, day_date=now.date(),
+        sqm_value=0.0, stars=[], lines=[], owner='', location='', kpindex=0.0, ovation_max=0,
+        aurora_mag_bt=0.0, aurora_mag_gsm_bz=0.0, aurora_plasma_density=0.0,
+        aurora_plasma_speed=0.0, aurora_plasma_temp=0, aurora_n_hemi_gw=0, aurora_s_hemi_gw=0,
+        smoke_rating=constants.SMOKE_RATING_NODATA,
+    )
+    assert processor.get_image_label(i_ref, [], {}) == 'Wind 12.0 km/h\nSlot 12.0'
+
+    clock[0] = 104.0
+    worker.update_sensors()
+    assert processor.get_image_label(i_ref, [], {}) == 'Wind 0.0 km/h\nSlot 0.0'
+    worker.sensors[0].deinit()
+    device.close.assert_called_once()
+
+
 def test_invalid_pin(gpio_backend):
     device, factory = gpio_backend
     with pytest.raises(SensorException, match='not valid'):
