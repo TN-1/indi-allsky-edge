@@ -18,13 +18,13 @@
     "screenshots": "python3 misc/generate_screenshots.py"
   },
   "devDependencies": {
-    "@iconify-json/lucide": "^1.2.137",
+    "@iconify-json/lucide": "^1.2.160",
     "@iconify/tailwind4": "^1.1.4",
-    "@tailwindcss/cli": "^4.3.3",
-    "daisyui": "^5.7.46",
+    "@tailwindcss/cli": "^4.3.5",
+    "daisyui": "^5.8.3",
     "tailwindcss": "^4.3.3"
   },
   "dependencies": {
-    "cally": "^0.9.2"
+    "cally": "^0.10.0"
   }
 }
