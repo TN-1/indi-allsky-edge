@@ -74,6 +74,7 @@ from .tempApiWeatherUnderground import TempApiWeatherUnderground as temp_api_wea
 from .tempApiAstrospheric import TempApiAstrospheric as temp_api_astrospheric
 from .tempApiAmbientWeather import TempApiAmbientWeather as temp_api_ambientweather
 from .tempApiEcowitt import TempApiEcowitt as temp_api_ecowitt
+from .tempApiEcowittLocal import TempApiEcowittLocal as temp_api_ecowitt_local
 from .tempApiTempest import TempApiTempest as temp_api_tempest
 from .tempUdpTempest import TempUdpTempest as temp_udp_tempest
 
@@ -147,6 +148,7 @@ __all__ = (
     'temp_api_astrospheric',
     'temp_api_ambientweather',
     'temp_api_ecowitt',
+    'temp_api_ecowitt_local',
     'temp_api_tempest',
     'temp_udp_tempest',
 )
