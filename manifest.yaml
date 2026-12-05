@@ -148,6 +148,8 @@ pull_requests:
   - id: 3343
     title: "Recover automatically from capture, Wi-Fi, sensor and web service failures"
     author: "Rob0xFF"
+    excluded: true
+    reason: "47 conflict blocks across 16 files (primarily against PR #3342)"
 
   - id: 3345
     title: "Align portable all-sky cameras and their sky products from the stars"
