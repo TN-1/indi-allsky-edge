@@ -67,6 +67,17 @@ class WindSpeedSensorWhSpWs01(SensorBase):
             self._pulse_count += 1
 
 
+    def _convert_wind_speed(self, wind_speed_mps):
+        display_unit = self.config.get('WINDSPEED_DISPLAY')
+        conversions = {
+            'mph': self.mps2miph,
+            'knots': self.mps2knots,
+            'kph': self.mps2kmph,
+        }
+        convert = conversions.get(display_unit)
+        return convert(wind_speed_mps) if convert else wind_speed_mps
+
+
     def update(self):
         with self._pulse_lock:
             now = time.monotonic()
@@ -80,14 +91,7 @@ class WindSpeedSensorWhSpWs01(SensorBase):
         else:
             wind_speed_mps = (pulse_count / elapsed) * (self.KMH_PER_HZ / 3.6)
 
-        if self.config.get('WINDSPEED_DISPLAY') == 'mph':
-            wind_speed = self.mps2miph(wind_speed_mps)
-        elif self.config.get('WINDSPEED_DISPLAY') == 'knots':
-            wind_speed = self.mps2knots(wind_speed_mps)
-        elif self.config.get('WINDSPEED_DISPLAY') == 'kph':
-            wind_speed = self.mps2kmph(wind_speed_mps)
-        else:
-            wind_speed = wind_speed_mps
+        wind_speed = self._convert_wind_speed(wind_speed_mps)
 
         logger.info('[%s] WH-SP-WS01 wind speed: %0.1f (%d pulses in %0.3f seconds)', self.name, wind_speed, pulse_count, elapsed)
 
