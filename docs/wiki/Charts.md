@@ -20,7 +20,9 @@ supported as a safety bound.
 Chart settings are saved only from Manage charts; the general Settings form does
 not submit chart settings. Legacy nine-slot settings are converted to custom
 definitions when loaded and stored in that format on the next configuration
-save. Their IDs, sources, minima and destination preferences are retained.
+save. Their IDs, sources, minima and destination preferences are retained. A
+legacy slot with an unknown source or non-numeric minimum falls back to that
+slot's default and logs a warning instead of stopping the configuration from loading.
 Removing every custom chart leaves an empty list rather than restoring the old slots.
 
 ## Axes
@@ -37,7 +39,9 @@ Each standard or custom chart has a sliders icon in the chart settings.
 Its **Y-axis limits** control accepts an optional minimum and maximum. Blank
 values use automatic data-based scaling. Explicit values set a fixed
 bound; if both are entered, the minimum must be below the maximum. Clearing both
-restores the default behavior. Limits apply to history, browser and saved-image
+restores the default behavior. A single bound still applies when there are no
+readings, so an empty chart shows the same range in the browser and saved image.
+Limits apply to history, browser and saved-image
 charts, and remain attached to the chart when it is renamed or reordered.
 Histogram scaling is unchanged.
 

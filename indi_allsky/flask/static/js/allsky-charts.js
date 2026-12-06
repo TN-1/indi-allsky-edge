@@ -314,22 +314,28 @@
                                         upper = Math.max(upper, point.y);
                                     }
                                 }));
-                                if (!Number.isFinite(lower)) return;
-                                if (identifier === 'detection') {
-                                    lower = Math.min(lower, 0);
-                                    upper = Math.max(upper, 1);
+                                if (!Number.isFinite(lower)) {
+                                    if (!Number.isFinite(axis.options.min) && !Number.isFinite(axis.options.max)) return;
+                                    // Match the saved-image renderer's empty 0-1 range before applying fixed limits.
+                                    lower = 0;
+                                    upper = 1;
+                                } else {
+                                    if (identifier === 'detection') {
+                                        lower = Math.min(lower, 0);
+                                        upper = Math.max(upper, 1);
+                                    }
+                                    const stickyZero = identifier === 'detection' && lower === 0 && upper > 0;
+                                    if (lower === upper) {
+                                        const span = Math.abs(lower) * .05 || .05;
+                                        lower -= span;
+                                        upper += span;
+                                    }
+                                    const padding = (upper - lower) * .05;
+                                    lower -= padding;
+                                    upper += padding;
+                                    if (stickyZero) lower = 0;
+                                    if (Number.isFinite(axis.options.suggestedMin)) lower = Math.min(lower, axis.options.suggestedMin);
                                 }
-                                const stickyZero = identifier === 'detection' && lower === 0 && upper > 0;
-                                if (lower === upper) {
-                                    const span = Math.abs(lower) * .05 || .05;
-                                    lower -= span;
-                                    upper += span;
-                                }
-                                const padding = (upper - lower) * .05;
-                                lower -= padding;
-                                upper += padding;
-                                if (stickyZero) lower = 0;
-                                if (Number.isFinite(axis.options.suggestedMin)) lower = Math.min(lower, axis.options.suggestedMin);
                                 if (Number.isFinite(axis.options.min)) {
                                     lower = axis.options.min;
                                     if (!Number.isFinite(axis.options.max) && upper <= lower) upper = lower + Math.max(Math.abs(lower) * .05, 1);

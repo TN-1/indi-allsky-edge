@@ -1,13 +1,15 @@
 import pytest
 import ast
 import json
+import logging
+from contextlib import contextmanager
 from datetime import datetime
 from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-from indi_allsky.charts import chart_definitions, chart_value, custom_charts, validate_custom_charts
+from indi_allsky.charts import BUILTIN_CHARTS, chart_definitions, chart_value, custom_charts, validate_custom_charts
 from indi_allsky.charts import chart_configuration, validate_chart_configuration
 from indi_allsky.charts import migrate_chart_configuration, chart_metadata
 from indi_allsky.charts import build_chart_data, capture_chart_metadata, render_saved_charts
@@ -123,6 +125,23 @@ def test_production_config_load_and_save_migrate_legacy_charts():
     assert saved == configuration._config['CHARTS']
     assert not any(key.startswith('CUSTOM_SLOT_') for key in saved)
     assert len(migrate_chart_configuration({})['CUSTOM']) == 9
+
+
+def test_legacy_migration_replaces_only_unusable_slot_values(caplog):
+    legacy = {'CUSTOM_SLOT_1': 'sensor_user_25', 'CUSTOM_SLOT_1_MIN': -20,
+              'CUSTOM_SLOT_2': 'removed_sensor', 'CUSTOM_SLOT_3_MIN': 'cold',
+              'CUSTOM_SLOT_4_MIN': '-5', 'CUSTOM_SLOT_5_MIN': float('nan'), 'CUSTOM_SLOT_6_MIN': True,
+              'VISIBLE_IDS': ['custom_2', 'stars'], 'SAVED_IMAGE_IDS': ['custom_3']}
+    with caplog.at_level(logging.WARNING, logger='indi_allsky'):
+        migrated = migrate_chart_configuration({'CHARTS': legacy})
+    assert [(definition['source'], definition['min']) for definition in migrated['CUSTOM']] == [
+        ('sensor_user_25', -20.0), ('sensor_user_11', 0.0), ('sensor_user_12', 0.0), ('sensor_user_13', -5.0),
+        ('sensor_user_14', 0.0), ('sensor_user_15', 0.0), ('sensor_user_16', 0.0), ('sensor_user_17', 0.0),
+        ('sensor_user_18', 0.0)]
+    assert sum('Legacy chart slot' in record.getMessage() for record in caplog.records) == 4
+    assert validate_chart_configuration(migrated)['VISIBLE_IDS'] == ['custom_2', 'stars']
+    assert validate_chart_configuration(migrated)['SAVED_IMAGE_IDS'] == ['custom_3']
+    assert migrate_chart_configuration({'CHARTS': migrated}) == migrated
 
 
 def test_custom_chart_count_is_not_fixed_to_ten():
@@ -1436,6 +1455,139 @@ def test_editor_and_server_enforce_the_same_image_chart_limit():
                 'custom_0', 'custom_1', 'custom_2', 'custom_3']
         finally:
             browser.close()
+
+
+@contextmanager
+def chart_preview_page(application):
+    from urllib.parse import urlsplit
+
+    playwright = pytest.importorskip('playwright.sync_api')
+    client = application.test_client()
+    with playwright.sync_playwright() as driver:
+        try:
+            browser = driver.chromium.launch(headless=True)
+        except playwright.Error:
+            try:
+                browser = driver.chromium.launch(channel='msedge', headless=True)
+            except playwright.Error:
+                pytest.skip('No Chromium or Edge available for chart browser checks')
+        try:
+            page = browser.new_page()
+            page.set_default_timeout(20000)
+            page.errors = []
+            page.on('pageerror', lambda error: page.errors.append(str(error)))
+            def serve_preview(route):
+                request = route.request
+                url = urlsplit(request.url)
+                response = client.open(url.path + ('?' + url.query if url.query else ''), method=request.method,
+                                       data=request.post_data, headers=dict(request.headers))
+                route.fulfill(status=response.status_code, headers=dict(response.headers), body=response.data)
+            page.route('**/*', serve_preview)
+            yield page
+        finally:
+            browser.close()
+
+
+def save_chart_editor(page):
+    with page.expect_navigation(wait_until='networkidle'):
+        page.get_by_role('button', name='Save Configuration', exact=True).click()
+    page.get_by_role('button', name='Manage charts', exact=True).click()
+
+
+def chart_destination(page, name, destination):
+    row = page.locator('.chart-builtin-row').filter(has_text=name) if name in ('Stars', 'Camera temperature') \
+        else page.locator('.chart-editor-row[data-chart-id="{0}"]'.format(name))
+    return row.locator('label').filter(has_text=destination).locator('input')
+
+
+def test_removing_every_migrated_custom_chart_prunes_references_and_survives_reload():
+    application = create_chart_preview()
+    configuration = application.extensions['chart_preview_config']
+    settings = migrate_chart_configuration({'CHARTS': {'CUSTOM_SLOT_1': 'sensor_user_0', 'CUSTOM_SLOT_2_MIN': -20}})
+    settings.update(VISIBLE_IDS=['stars', 'custom_1', 'custom_9'], OVERLAY_IDS=['custom_1', 'temp'],
+                    SAVED_IMAGE_IDS=['custom_2', 'gain'],
+                    AXIS_LIMITS={'custom_1': {'min': -40, 'max': 10}, 'stars': {'min': 0, 'max': None}})
+    configuration['CHARTS'] = validate_chart_configuration(settings)
+    with chart_preview_page(application) as page:
+        page.goto('http://chart.test/charts', wait_until='networkidle')
+        page.get_by_role('button', name='Manage charts', exact=True).click()
+        rows = page.locator('.chart-editor-row')
+        assert rows.count() == 9
+        while rows.count():
+            rows.first.get_by_role('button', name='Remove chart', exact=True).click()
+        assert page.locator('[data-chart-count]').inner_text() == '0 custom charts'
+        save_chart_editor(page)
+        assert rows.count() == 0
+        assert page.locator('[data-chart-count]').inner_text() == '0 custom charts'
+        page.wait_for_function("[...document.querySelectorAll('.chart-panel')].map(panel => panel.dataset.chartId).join() === 'stars'")
+        assert not page.errors
+    saved = configuration['CHARTS']
+    assert saved['CUSTOM'] == []
+    assert (saved['VISIBLE_IDS'], saved['OVERLAY_IDS'], saved['SAVED_IMAGE_IDS']) == (['stars'], ['temp'], ['gain'])
+    assert saved['AXIS_LIMITS'] == {'stars': {'min': 0.0, 'max': None}}
+    assert migrate_chart_configuration(configuration) == saved
+    assert [definition['id'] for definition in chart_definitions(configuration)] == [
+        definition['id'] for definition in BUILTIN_CHARTS]
+
+
+def test_chart_destinations_are_saved_and_reloaded_independently():
+    application = create_chart_preview()
+    configuration = application.extensions['chart_preview_config']
+    wanted = {
+        'custom_0': {'History': False, 'Browser': True, 'Saved image': False},
+        'custom_1': {'History': False, 'Browser': False, 'Saved image': True},
+        'custom_2': {'History': True, 'Browser': False, 'Saved image': False},
+        'Stars': {'History': True, 'Browser': False, 'Saved image': False},
+        'Camera temperature': {'History': False, 'Browser': True, 'Saved image': True},
+    }
+    with chart_preview_page(application) as page:
+        page.goto('http://chart.test/charts', wait_until='networkidle')
+        page.get_by_role('button', name='Manage charts', exact=True).click()
+        for name, destinations in wanted.items():
+            for destination, checked in destinations.items():
+                chart_destination(page, name, destination).set_checked(checked)
+        save_chart_editor(page)
+        for name, destinations in wanted.items():
+            for destination, checked in destinations.items():
+                assert chart_destination(page, name, destination).is_checked() is checked, (name, destination)
+        assert not page.errors
+    saved = configuration['CHARTS']
+    assert not {'custom_0', 'custom_1', 'temp'} & set(saved['VISIBLE_IDS'])
+    assert {'custom_2', 'stars'} <= set(saved['VISIBLE_IDS'])
+    assert saved['OVERLAY_IDS'] == ['custom_0', 'temp']
+    assert saved['SAVED_IMAGE_IDS'] == ['custom_1', 'temp']
+
+
+@pytest.mark.parametrize('limits', [{'min': 10}, {'max': -40}, {'min': -50, 'max': 10}])
+def test_missing_history_with_explicit_limits_matches_the_saved_renderer(monkeypatch, limits):
+    import numpy
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    application = create_chart_preview()
+    configuration = application.extensions['chart_preview_config']
+    configuration['CHARTS'].update(VISIBLE_IDS=['custom_0'], SAVED_IMAGE_IDS=['custom_0'],
+                                   AXIS_LIMITS={'custom_0': limits})
+    application.extensions['chart_preview_sensor_user_0_values'] = dict.fromkeys(range(36))
+    drawn = []
+    draw = FigureCanvasAgg.draw
+    def record_draw(canvas):
+        drawn.append(tuple(float(value) for value in canvas.figure.axes[0].get_ylim()))
+        draw(canvas)
+    monkeypatch.setattr(FigureCanvasAgg, 'draw', record_draw)
+    readings = [SimpleNamespace(createDate=datetime(2026, 10, 4, 20, 30) + timedelta(seconds=index * 30),
+                temp=None, stars_rolling=None, jsqm=None, exposure=None, gain=None, detections=None,
+                data={'sensor_user_0': None}) for index in range(3)]
+    render_saved_charts(numpy.zeros((480, 960, 3), dtype=numpy.uint8), configuration, readings)
+    with chart_preview_page(application) as page:
+        page.goto('http://chart.test/charts', wait_until='networkidle')
+        canvas = "document.querySelector('.chart-panel[data-chart-id=custom_0] canvas')"
+        page.wait_for_function("Chart.getChart({0})?.data.datasets[0].data.length === 36".format(canvas))
+        browser_range = page.evaluate("() => {{ const y = Chart.getChart({0}).scales.y; return [y.min, y.max]; }}".format(canvas))
+        assert page.locator('.chart-panel[data-chart-id=custom_0] .chart-no-data').is_visible()
+        assert not page.errors
+    assert tuple(browser_range) == drawn[0]
+    for key, value in limits.items():
+        assert browser_range[key == 'max'] == value
 
 
 @pytest.mark.parametrize('viewport', [(1440, 1000), (390, 844)])

@@ -80,10 +80,36 @@ def custom_charts(config, camera_data=None):
     return definitions
 
 
+def _legacy_chart_definition(index, definition):
+    """Replace unusable legacy slot values so one bad entry cannot block loading the configuration."""
+    definition = dict(definition)
+    if definition['source'] not in SENSOR_SOURCES + METADATA_SOURCES:
+        default_source = 'sensor_user_{0}'.format(index + 9)
+        logger.warning('Legacy chart slot %d uses unknown source %r; using %s',
+                       index, definition['source'], default_source)
+        definition['source'] = default_source
+    minimum = definition['min']
+    if minimum is not None:
+        try:
+            if isinstance(minimum, bool):
+                raise TypeError(minimum)
+            minimum = float(minimum)
+            if not math.isfinite(minimum):
+                raise ValueError(minimum)
+        except (TypeError, ValueError):
+            logger.warning('Legacy chart slot %d has invalid minimum %r; using 0', index, definition['min'])
+            minimum = 0.0
+        definition['min'] = minimum
+    return definition
+
+
 def migrate_chart_configuration(config):
     settings = dict(config.get('CHARTS', {}))
     if settings.get('CUSTOM') is None:
-        settings['CUSTOM'] = validate_custom_charts(custom_charts(config))
+        settings['CUSTOM'] = validate_custom_charts([
+            _legacy_chart_definition(index, definition)
+            for index, definition in enumerate(custom_charts(config), start=1)
+        ])
     for index in range(1, 10):
         settings.pop('CUSTOM_SLOT_{0}'.format(index), None)
         settings.pop('CUSTOM_SLOT_{0}_MIN'.format(index), None)
