@@ -56,7 +56,12 @@ class WindSpeedSensorWhSpWs01(SensorBase):
             self.last_update = time.monotonic()
             self.input_device.when_pressed = self._count_pulse
         except (OSError, ValueError, TypeError, AttributeError, RuntimeError, GPIOZeroError) as e:
-            self.deinit()
+            # A cleanup failure must not replace the SensorException, which lets SensorWorker fall back to a simulator.
+            try:
+                self.deinit()
+            except (OSError, ValueError, TypeError, AttributeError, RuntimeError, GPIOZeroError) as cleanup_error:
+                logger.error('[%s] Unable to release WH-SP-WS01 GPIO after failed initialization: %s', self.name, str(cleanup_error))
+                self.input_device = None
             raise SensorException('Unable to initialize WH-SP-WS01 sensor on pin %s: %s' % (pin_1_name, str(e))) from e
 
         logger.warning('[%s] Initialized WH-SP-WS01 cup anemometer on pin %s with pull-up', self.name, pin_1_name)

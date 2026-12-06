@@ -289,8 +289,10 @@ def test_invalid_pin(gpio_backend):
 def test_initialization_failure(gpio_backend, error_type):
     device, factory = gpio_backend
     factory.side_effect = error_type('GPIO unavailable')
-    with pytest.raises(SensorException, match='GPIO unavailable'):
+    with pytest.raises(SensorException, match='GPIO unavailable') as excinfo:
         wind_sensor.WindSpeedSensorWhSpWs01({}, 'Wind', None, None, pin_1_name='D25')
+    assert isinstance(excinfo.value.__cause__, error_type)
+    device.close.assert_not_called()
 
 
 def test_unexpected_initialization_errors_propagate(gpio_backend):
@@ -342,11 +344,9 @@ def test_cleanup_failure_propagates_and_can_be_retried(gpio_backend):
     assert sensor.input_device is None
 
 
-def test_callback_setup_failure_closes_device(gpio_backend):
-    device, factory = gpio_backend
-
+def _edge_detection_failure_device(close_error=None):
     class FailingDevice:
-        close = Mock()
+        close = Mock(side_effect=close_error)
 
         @property
         def when_pressed(self):
@@ -356,8 +356,62 @@ def test_callback_setup_failure_closes_device(gpio_backend):
         def when_pressed(self, callback):
             raise RuntimeError('Edge detection unavailable')
 
-    failing_device = FailingDevice()
+    return FailingDevice()
+
+
+def test_callback_setup_failure_closes_device(gpio_backend):
+    device, factory = gpio_backend
+    failing_device = _edge_detection_failure_device()
     factory.return_value = failing_device
     with pytest.raises(SensorException, match='Edge detection unavailable'):
         wind_sensor.WindSpeedSensorWhSpWs01({}, 'Wind', None, None, pin_1_name='D25')
     failing_device.close.assert_called_once()
+
+
+def test_cleanup_failure_after_failed_initialization_keeps_sensor_error(gpio_backend, caplog):
+    _, factory = gpio_backend
+    failing_device = _edge_detection_failure_device(GPIOBackendError('GPIO cleanup failed'))
+    factory.return_value = failing_device
+    with pytest.raises(SensorException, match='Edge detection unavailable') as excinfo:
+        wind_sensor.WindSpeedSensorWhSpWs01({}, 'Wind', None, None, pin_1_name='D25')
+    assert isinstance(excinfo.value.__cause__, RuntimeError)
+    failing_device.close.assert_called_once()
+    assert 'GPIO cleanup failed' in caplog.text
+
+
+@pytest.mark.parametrize('failure', ['constructor', 'callback', 'callback_and_cleanup'])
+def test_sensor_worker_falls_back_when_gpio_initialization_fails(gpio_backend, failure):
+    from multiprocessing import Array
+
+    from indi_allsky.devices import sensors as indi_allsky_sensors
+    from indi_allsky.sensor import SensorWorker
+
+    device, factory = gpio_backend
+    if failure == 'constructor':
+        factory.side_effect = GPIOBackendError('GPIO busy')
+    else:
+        device = _edge_detection_failure_device(
+            GPIOBackendError('GPIO cleanup failed') if failure == 'callback_and_cleanup' else None)
+        factory.return_value = device
+    config = {
+        'TEMP_SENSOR': {
+            'A_CLASSNAME': 'blinka_wind_speed_sensor_wh_sp_ws01',
+            'A_USER_VAR_SLOT': 'sensor_user_10',
+            'A_PIN_1': 'D24',
+        },
+    }
+    worker = SensorWorker(
+        0, config, None, None, Array('f', [0.0] * 60), Array('f', [0.0] * 110),
+        Array('i', [0, 0]), Array('f', [0.0] * 10),
+    )
+    worker.init_sensors()
+
+    assert isinstance(worker.sensors[0], indi_allsky_sensors.sensor_simulator)
+    worker.update_sensors()
+    for sensor in worker.sensors:
+        sensor.deinit()
+    # The failed GPIO device is released once during initialization and never again at shutdown.
+    if failure == 'constructor':
+        device.close.assert_not_called()
+    else:
+        device.close.assert_called_once()
