@@ -28,7 +28,7 @@ from .. import constants
 from .. import asi676mc
 from .. import asi676mc_calibration
 from ..processing import ImageProcessor
-from ..charts import BUILTIN_CHARTS, MAX_CUSTOM_CHARTS, MAX_IMAGE_CHARTS, build_chart_data, chart_configuration, chart_definitions, validate_chart_configuration
+from ..charts import build_chart_data, chart_definitions, chart_editor_context, chart_overlay_context, chart_page_context, validate_chart_configuration
 from ..lens_solver import IndiAllSkyLensSolver
 from ..lens_solver import parseSolverRequestValues
 from ..lens_solver import applySolvedValuesToConfig
@@ -297,11 +297,9 @@ class IndexCanvasView(TemplateView):
         refreshInterval_ms = math.ceil(self.indi_allsky_config.get('CCD_EXPOSURE_MAX', 15.0)) * 1000
         context['refreshInterval'] = refreshInterval_ms + 1000  # additional time for exposures to download
 
-        context['chart_overlays'] = chart_configuration(self.indi_allsky_config, self.camera.data, is_local=self.camera.local)
-        context['chart_overlays']['definitions'] = chart_definitions(
-            self.indi_allsky_config, self.camera.data, is_local=self.camera.local)
-        if self.latest_image_view != 'indi_allsky.js_latest_image_view':
-            context['chart_overlays']['OVERLAY_IDS'] = []
+        context['chart_overlays'] = chart_overlay_context(
+            self.indi_allsky_config, self.camera.data, is_local=self.camera.local,
+            browser_overlays=self.latest_image_view == 'indi_allsky.js_latest_image_view')
 
         return context
 
@@ -506,11 +504,9 @@ class IndexImgView(TemplateView):
         refreshInterval_ms = math.ceil(self.indi_allsky_config.get('CCD_EXPOSURE_MAX', 15.0)) * 1000
         context['refreshInterval'] = refreshInterval_ms + 1000  # additional time for exposures to download
 
-        context['chart_overlays'] = chart_configuration(self.indi_allsky_config, self.camera.data, is_local=self.camera.local)
-        context['chart_overlays']['definitions'] = chart_definitions(
-            self.indi_allsky_config, self.camera.data, is_local=self.camera.local)
-        if self.latest_image_view != 'indi_allsky.js_latest_image_view':
-            context['chart_overlays']['OVERLAY_IDS'] = []
+        context['chart_overlays'] = chart_overlay_context(
+            self.indi_allsky_config, self.camera.data, is_local=self.camera.local,
+            browser_overlays=self.latest_image_view == 'indi_allsky.js_latest_image_view')
 
         return context
 
@@ -1744,22 +1740,17 @@ class ChartView(TemplateView):
         context['form_history'] = IndiAllskyChartHistoryForm()
 
 
-        context['chart_settings'] = chart_configuration(self.indi_allsky_config, self.camera.data, is_local=self.camera.local)
-        context['chart_definitions'] = chart_definitions(
+        context['chart_settings'], context['chart_definitions'] = chart_page_context(
             self.indi_allsky_config, self.camera.data, is_local=self.camera.local)
 
         context['can_manage_charts'] = app.config['LOGIN_DISABLED'] or (current_user.is_authenticated and current_user.is_admin)
         if context['can_manage_charts']:
+            editor = chart_editor_context(
+                self.indi_allsky_config, self.camera.data,
+                dict(IndiAllskyConfigForm.CUSTOM_CHART_choices, **IndiAllskyConfigForm.SENSOR_SLOT_choices))
             context['form_config'] = IndiAllskyChartConfigForm(data={
-                'CHARTS__CONFIG': json.dumps(chart_configuration(self.indi_allsky_config))})
-            metadata = self.camera.data or {}
-            choices = dict(IndiAllskyConfigForm.CUSTOM_CHART_choices, **IndiAllskyConfigForm.SENSOR_SLOT_choices)
-            context['chart_source_choices'] = {
-                group: [(source, metadata.get(source, label)) for source, label in sources]
-                for group, sources in choices.items()}
-            context['chart_builtin_definitions'] = BUILTIN_CHARTS
-            context['chart_maximum'] = MAX_CUSTOM_CHARTS
-            context['chart_image_maximum'] = MAX_IMAGE_CHARTS
+                'CHARTS__CONFIG': json.dumps(editor.pop('chart_editor_settings'))})
+            context.update(editor)
 
         return context
 
@@ -3335,8 +3326,6 @@ class ConfigView(FormView):
         form_data['ADMIN_NETWORKS_FLASK'] = admin_network_text
 
         context['form_config'] = IndiAllskyConfigForm(data=form_data)
-        context['chart_builtin_definitions'] = BUILTIN_CHARTS
-        context['chart_maximum'] = MAX_CUSTOM_CHARTS
 
         return context
 

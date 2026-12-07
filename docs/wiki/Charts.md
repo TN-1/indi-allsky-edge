@@ -113,18 +113,40 @@ charts. Existing files, raw/FITS images, keograms, panoramas and circular-displa
 outputs are not changed, and measurements occur before chart compositing.
 The chart subsystem owns the capture adapter and its camera-history query.
 
-Existing capture installations must install `matplotlib>=3.5.3` in their capture
-virtual environment, or rerun the normal dependency setup. A missing renderer is
-logged without stopping capture. Render failures log one traceback per consecutive
-failure sequence while capture keeps retrying; a successful render allows the next
-failure to be logged again. Web-only installations do not need Matplotlib.
+### Matplotlib dependency
+
+Saved-image charts need `matplotlib>=3.5.3` in the capture virtual environment.
+It is listed in every supported requirements file, so new installs and the
+normal dependency setup install it. Existing installations can rerun that setup
+or `pip install "matplotlib>=3.5.3"` in the virtual environment. Matplotlib is
+imported only while a saved-image chart is drawn. With no saved-image charts
+selected (the default), or in focus mode, capture neither loads Matplotlib
+nor queries chart history. Web-only installations do not need it.
+
+On Raspberry Pi, Matplotlib and its compiled dependencies (`kiwisolver`,
+`contourpy`, `fonttools`) are normally installed from prebuilt
+[piwheels](https://www.piwheels.org/project/matplotlib/) wheels for 32-bit
+armv6l/armv7l and from PyPI wheels for 64-bit aarch64. That adds a few tens of
+megabytes of installed packages rather than a compile. If no wheel matches
+the system Python, pip builds from source; `setup.sh` already installs the
+FreeType and compiler packages this needs, but on a Pi Zero or Pi 1 the build
+can take a long time. The armv6l + Python 3.13 (Debian 13) combination already
+fails on the existing numpy pin, independently of Matplotlib. Rendering draws one
+small figure per selected chart (at most four) per capture, so leave saved-image
+charts off on very slow boards if capture time matters.
+
+A missing renderer is logged without stopping capture. Render failures log one
+traceback per consecutive failure sequence while capture keeps retrying; a
+successful render allows the next failure to be logged again.
 
 ## Code Flow
 
 The shared model in [charts.py](../../indi_allsky/charts.py) defines and validates
-chart configuration. [ChartView](../../indi_allsky/flask/views.py) supplies those
-definitions and selections to the chart page; `JsonChartView` retrieves history
-and prepares the response using the shared model.
+chart configuration and builds the page, overlay and editor context
+(`chart_page_context`, `chart_overlay_context`, `chart_editor_context`).
+[ChartView](../../indi_allsky/flask/views.py) and the latest-image views only pass
+those through; keep chart-specific logic in the shared model rather than the views.
+`JsonChartView` retrieves history and prepares the response using the shared model.
 [allsky-charts.js](../../indi_allsky/flask/static/js/allsky-charts.js) requests
 that data, prepares overlay time-series points, and updates Chart.js panels.
 [chart-editor.js](../../indi_allsky/flask/static/js/chart-editor.js) handles

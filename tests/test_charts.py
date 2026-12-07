@@ -11,6 +11,7 @@ from unittest.mock import MagicMock
 
 from indi_allsky.charts import BUILTIN_CHARTS, chart_definitions, chart_value, custom_charts, validate_custom_charts
 from indi_allsky.charts import chart_configuration, validate_chart_configuration
+from indi_allsky.charts import chart_editor_context, chart_overlay_context, chart_page_context
 from indi_allsky.charts import migrate_chart_configuration, chart_metadata
 from indi_allsky.charts import build_chart_data, capture_chart_metadata, render_saved_charts
 
@@ -592,9 +593,33 @@ def test_capture_skips_chart_queries_and_rendering_when_not_requested(saved_char
     worker = saved_chart_worker
     worker.config = configuration
     worker.image_table.query = MagicMock()
+    image = worker.image_processor.image
     worker.apply_saved_charts()
+    assert worker.image_processor.image is image
     worker.image_table.query.with_entities.assert_not_called()
     worker.renderer.assert_not_called()
+
+
+def test_capture_without_saved_charts_never_loads_matplotlib_or_queries_history():
+    import subprocess
+    import sys
+    import os
+
+    script = '\n'.join([
+        'import sys',
+        'from unittest.mock import MagicMock',
+        'from indi_allsky.charts import render_capture_charts',
+        'processor = MagicMock()',
+        'model = MagicMock()',
+        "for config in ({}, {'CHARTS': {'OVERLAY_IDS': ['temp'], 'SAVED_IMAGE_IDS': []}}):",
+        '    assert render_capture_charts(processor, config, None, {}, [], [], model) is processor.image',
+        'model.query.with_entities.assert_not_called()',
+        "print(sorted(name for name in sys.modules if name.split('.')[0] == 'matplotlib'))",
+    ])
+    result = subprocess.run([sys.executable, '-c', script], cwd=ROOT, capture_output=True, text=True, timeout=120,
+                            env={**os.environ, 'PYTHONPATH': str(ROOT)})
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == '[]'
 
 
 def test_capture_saved_charts_query_only_camera_history_and_include_current_frame(saved_chart_worker):
@@ -839,6 +864,19 @@ def test_chart_and_image_visibility_are_independent():
     assert settings['VISIBLE_IDS'] == []
     assert settings['OVERLAY_IDS'] == ['stars', 'temp']
     assert settings['SAVED_IMAGE_IDS'] == ['gain', 'temp']
+
+
+@pytest.mark.parametrize('browser_overlays', [True, False])
+def test_overlay_context_uses_remote_definitions_and_disables_only_browser_overlays(browser_overlays):
+    config = {'CHARTS': {'CUSTOM': [{'id': 'local', 'source': 'sensor_user_5'}],
+                         'OVERLAY_IDS': ['local', 'temp'], 'SAVED_IMAGE_IDS': ['local']}}
+    remote = {'chart_definitions': [{'id': 'remote', 'source': 'sensor_user_5', 'label': '', 'min': None}],
+              'sensor_user_5': 'Sky temperature'}
+    overlays = chart_overlay_context(config, remote, is_local=False, browser_overlays=browser_overlays)
+    assert overlays['OVERLAY_IDS'] == (['remote', 'temp'] if browser_overlays else [])
+    assert overlays['SAVED_IMAGE_IDS'] == ['remote']
+    assert overlays['definitions'][-1] == {'id': 'remote', 'source': 'sensor_user_5', 'label': 'Sky temperature', 'min': None}
+    assert config['CHARTS']['OVERLAY_IDS'] == ['local', 'temp']
 
 
 def test_y_axis_defaults_preserve_suggested_legacy_scaling():
@@ -1150,7 +1188,6 @@ def create_chart_preview(login_disabled=True, save_error=None, csrf_enabled=Fals
     from flask import Blueprint, Flask, jsonify, render_template, render_template_string, request, send_file
     from jinja2 import ChoiceLoader, DictLoader
     from wtforms import Form, SelectField
-    from indi_allsky.charts import BUILTIN_CHARTS, MAX_CUSTOM_CHARTS, MAX_IMAGE_CHARTS
 
     templates = ROOT / 'indi_allsky/flask/templates'
     static = ROOT / 'indi_allsky/flask/static'
@@ -1183,16 +1220,14 @@ def create_chart_preview(login_disabled=True, save_error=None, csrf_enabled=Fals
         HISTORY_SELECT = SelectField('History', choices=[('900', '15 Minutes'), ('1800', '30 Minutes'), ('3600', '1 Hour'), ('86400', '24 Hours')], default='900')
 
     def context():
-        settings = chart_configuration(configuration)
-        definitions = chart_definitions(configuration)
+        settings, definitions = chart_page_context(configuration)
+        editor = chart_editor_context(configuration, {}, choices)
         return {'website_title': 'Chart preview', 'page_title': 'Charts', 'camera_id': 1, 'timestamp': 0,
                 'refreshInterval': 15000, 'night': 1, 'latest_image_view': 'indi_allsky.js_latest_image_view',
                 'chart_settings': settings, 'chart_definitions': definitions,
-                'chart_overlays': dict(settings, definitions=definitions), 'form_history': HistoryForm(),
-                'form_config': EditorForm(data={'CHARTS__CONFIG': json.dumps(settings)}),
-                'can_manage_charts': True, 'chart_source_choices': choices,
-                'chart_builtin_definitions': BUILTIN_CHARTS, 'chart_maximum': MAX_CUSTOM_CHARTS,
-                'chart_image_maximum': MAX_IMAGE_CHARTS}
+                'chart_overlays': chart_overlay_context(configuration), 'form_history': HistoryForm(),
+                'form_config': EditorForm(data={'CHARTS__CONFIG': json.dumps(editor.pop('chart_editor_settings'))}),
+                'can_manage_charts': True, **editor}
 
     @blueprint.route('/settings', endpoint='config_view', methods=['GET', 'POST'])
     def settings_page():
@@ -1832,7 +1867,6 @@ def test_browser_image_charts_show_larger_horizontal_minute_labels(view, viewpor
 def test_production_chart_page_exposes_editor_only_to_configuration_administrators(authenticated, admin, disabled, expected):
     import math
     from flask import request
-    from indi_allsky.charts import BUILTIN_CHARTS, MAX_CUSTOM_CHARTS, MAX_IMAGE_CHARTS
 
     application = create_chart_preview(login_disabled=disabled)
     save_view = application.view_functions['indi_allsky.ajax_chart_config_view'].view_class
@@ -1841,8 +1875,7 @@ def test_production_chart_page_exposes_editor_only_to_configuration_administrato
     choices = {'Sensors': [('sensor_user_0', 'User slot 0')]}
     namespace = {'TemplateView': template_view, 'request': request, 'math': math, 'json': json, 'app': application,
                  'current_user': SimpleNamespace(is_authenticated=authenticated, is_admin=admin),
-                 'chart_configuration': chart_configuration, 'chart_definitions': chart_definitions,
-                 'BUILTIN_CHARTS': BUILTIN_CHARTS, 'MAX_CUSTOM_CHARTS': MAX_CUSTOM_CHARTS, 'MAX_IMAGE_CHARTS': MAX_IMAGE_CHARTS,
+                 'chart_page_context': chart_page_context, 'chart_editor_context': chart_editor_context,
                  'IndiAllskyChartHistoryForm': lambda: None, 'IndiAllskyChartConfigForm': form_type,
                  'IndiAllskyConfigForm': SimpleNamespace(CUSTOM_CHART_choices={}, SENSOR_SLOT_choices=choices)}
     tree = ast.parse((ROOT / 'indi_allsky/flask/views.py').read_text(encoding='utf-8'))
@@ -1859,6 +1892,8 @@ def test_production_chart_page_exposes_editor_only_to_configuration_administrato
         if expected:
             assert context['chart_source_choices']['Sensors'] == [('sensor_user_0', 'Sky temperature')]
             assert json.loads(context['form_config'].CHARTS__CONFIG.data)['CUSTOM'] == view.indi_allsky_config['CHARTS']['CUSTOM']
+            assert context['chart_image_maximum'] == 4
+            assert 'chart_editor_settings' not in context
     assert choices == {'Sensors': [('sensor_user_0', 'User slot 0')]}
 
 

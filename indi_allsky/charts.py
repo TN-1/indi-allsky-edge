@@ -246,6 +246,36 @@ def chart_configuration(config, camera_data=None, is_local=True):
     return validate_chart_configuration(settings)
 
 
+def chart_page_context(config, camera_data=None, is_local=True):
+    """Selections and definitions for the selected camera's chart displays."""
+    settings = chart_configuration(config, camera_data, is_local=is_local)
+    return settings, chart_definitions(config, camera_data, is_local=is_local)
+
+
+def chart_overlay_context(config, camera_data=None, is_local=True, browser_overlays=True):
+    """Latest-image overlay options; browser overlays need the JSON latest-image view."""
+    settings, definitions = chart_page_context(config, camera_data, is_local=is_local)
+    settings['definitions'] = definitions
+    if not browser_overlays:
+        settings['OVERLAY_IDS'] = []
+    return settings
+
+
+def chart_editor_context(config, camera_data, source_choices):
+    """Editor state for the local configuration with sources labelled from camera metadata."""
+    metadata = camera_data or {}
+    return {
+        'chart_editor_settings': chart_configuration(config),
+        'chart_source_choices': {
+            group: [(source, metadata.get(source, label)) for source, label in sources]
+            for group, sources in source_choices.items()
+        },
+        'chart_builtin_definitions': BUILTIN_CHARTS,
+        'chart_maximum': MAX_CUSTOM_CHARTS,
+        'chart_image_maximum': MAX_IMAGE_CHARTS,
+    }
+
+
 def build_chart_data(readings, definitions, temperature_display='c', selected_ids=None, include_timestamp=False):
     definitions = [
         definition for definition in definitions
