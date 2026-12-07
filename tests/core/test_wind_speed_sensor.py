@@ -415,3 +415,125 @@ def test_sensor_worker_falls_back_when_gpio_initialization_fails(gpio_backend, f
         device.close.assert_not_called()
     else:
         device.close.assert_called_once()
+
+def test_pulse_arriving_during_update_is_counted_in_exactly_one_window(gpio_backend, monkeypatch):
+    import threading
+
+    device, _ = gpio_backend
+    clock = [100.0]
+    in_flight = []
+
+    def monotonic():
+        if in_flight == ['arm']:
+            # Deliver a GPIO callback while update() is reading and resetting the window.
+            thread = threading.Thread(target=device.when_pressed)
+            thread.start()
+            thread.join(0.2)
+            in_flight[:] = [thread, thread.is_alive()]
+        return clock[0]
+
+    monkeypatch.setattr(wind_sensor, 'time', SimpleNamespace(monotonic=monotonic))
+    sensor = wind_sensor.WindSpeedSensorWhSpWs01({'WINDSPEED_DISPLAY': 'ms'}, 'Wind', None, None, pin_1_name='D24')
+    for pulse_index in range(4):
+        device.when_pressed()
+
+    in_flight.append('arm')
+    clock[0] = 101.0
+    first = sensor.update()
+    thread, blocked_during_update = in_flight
+    thread.join(1.0)
+
+    assert blocked_during_update, 'the callback must wait for update() to finish resetting the window'
+    assert not thread.is_alive()
+    assert first['wind_speed'] == pytest.approx(4 * 2.4 / 3.6)
+    clock[0] = 102.0
+    assert sensor.update()['wind_speed'] == pytest.approx(1 * 2.4 / 3.6)
+    sensor.deinit()
+
+
+@pytest.fixture
+def real_gpiozero(monkeypatch):
+    # Real gpiozero device and pin-reservation code over its software pin backend.
+    pytest.importorskip('gpiozero')
+    from gpiozero import Device
+    from gpiozero.pins.mock import MockFactory, MockPin
+
+    class EventDetectPin(MockPin):
+        fail_event_detect = False
+
+        def _enable_event_detect(self):
+            # RPi.GPIO raises here when add_event_detect() is rejected by the kernel.
+            if EventDetectPin.fail_event_detect:
+                raise RuntimeError('Failed to add edge detection')
+            super()._enable_event_detect()
+
+    factory = MockFactory(pin_class=EventDetectPin)
+    monkeypatch.setattr(Device, 'pin_factory', factory)
+    monkeypatch.setitem(sys.modules, 'board', SimpleNamespace(D24=SimpleNamespace(id=24)))
+    yield factory, EventDetectPin
+    factory.close()
+
+
+def test_real_gpiozero_counts_pin_edges_and_releases_pin(real_gpiozero, monkeypatch):
+    factory, _ = real_gpiozero
+    clock = [100.0]
+    monkeypatch.setattr(wind_sensor, 'time', SimpleNamespace(monotonic=lambda: clock[0]))
+    sensor = wind_sensor.WindSpeedSensorWhSpWs01({'WINDSPEED_DISPLAY': 'ms'}, 'Wind', None, None, pin_1_name='D24')
+    pin = factory.pin(24)
+    assert pin.pull == 'up'
+
+    for pulse_index in range(3):
+        pin.drive_low()
+        pin.drive_high()
+    clock[0] = 101.0
+    assert sensor.update()['wind_speed'] == pytest.approx(3 * 2.4 / 3.6)
+
+    device = sensor.input_device
+    sensor.deinit()
+    sensor.deinit()
+    assert device.closed
+    replacement = wind_sensor.WindSpeedSensorWhSpWs01({}, 'Wind', None, None, pin_1_name='D24')
+    replacement.deinit()
+
+
+def test_real_gpiozero_pin_in_use_leaves_existing_sensor_working(real_gpiozero):
+    from gpiozero.exc import GPIOPinInUse
+
+    factory, _ = real_gpiozero
+    sensor = wind_sensor.WindSpeedSensorWhSpWs01({}, 'Wind', None, None, pin_1_name='D24')
+    with pytest.raises(SensorException, match='Unable to initialize') as excinfo:
+        wind_sensor.WindSpeedSensorWhSpWs01({}, 'Wind 2', None, None, pin_1_name='D24')
+    assert isinstance(excinfo.value.__cause__, GPIOPinInUse)
+
+    factory.pin(24).drive_low()
+    assert sensor._pulse_count == 1
+    sensor.deinit()
+
+
+def test_real_gpiozero_edge_detection_failure_releases_pin(real_gpiozero):
+    from multiprocessing import Array
+
+    from indi_allsky.devices import sensors as indi_allsky_sensors
+    from indi_allsky.sensor import SensorWorker
+
+    factory, pin_class = real_gpiozero
+    pin_class.fail_event_detect = True
+    worker = SensorWorker(
+        0, {'TEMP_SENSOR': {
+            'A_CLASSNAME': 'blinka_wind_speed_sensor_wh_sp_ws01',
+            'A_USER_VAR_SLOT': 'sensor_user_10',
+            'A_PIN_1': 'D24',
+        }}, None, None, Array('f', [0.0] * 60), Array('f', [0.0] * 110),
+        Array('i', [0, 0]), Array('f', [0.0] * 10),
+    )
+    worker.init_sensors()
+    # gpiozero closes the Button itself before re-raising, so the sensor has nothing left to release.
+    assert isinstance(worker.sensors[0], indi_allsky_sensors.sensor_simulator)
+    for sensor in worker.sensors:
+        sensor.deinit()
+
+    pin_class.fail_event_detect = False
+    sensor = wind_sensor.WindSpeedSensorWhSpWs01({}, 'Wind', None, None, pin_1_name='D24')
+    factory.pin(24).drive_low()
+    assert sensor._pulse_count == 1
+    sensor.deinit()

@@ -84,6 +84,11 @@ class WindSpeedSensorWhSpWs01(SensorBase):
 
 
     def update(self):
+        # The pulse window is timed with a monotonic clock because the wall clock can
+        # jump (NTP sync after boot on a Pi without an RTC, manual changes), which would
+        # inflate the speed or produce a negative interval.
+        # Reading the clock and resetting the count under the callback lock assigns a
+        # pulse arriving during update() to exactly one window.
         with self._pulse_lock:
             now = time.monotonic()
             elapsed = now - self.last_update
