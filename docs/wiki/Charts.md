@@ -22,7 +22,8 @@ not submit chart settings. Legacy nine-slot settings are converted to custom
 definitions when loaded and stored in that format on the next configuration
 save. Their IDs, sources, minima and destination preferences are retained. A
 legacy slot with an unknown source or non-numeric minimum falls back to that
-slot's default and logs a warning instead of stopping the configuration from loading.
+slot's default instead of stopping the configuration from loading. Each such
+value is logged once per process until the next save stores the replacement.
 Removing every custom chart leaves an empty list rather than restoring the old slots.
 
 ## Axes

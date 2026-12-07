@@ -80,13 +80,26 @@ def custom_charts(config, camera_data=None):
     return definitions
 
 
+_reported_legacy_problems = set()
+
+
+def _warn_legacy_once(message, *args):
+    # The web server reloads configuration on every request; the stored legacy value
+    # stays until the next configuration save, so report each problem once per process.
+    key = (message,) + tuple(repr(arg) for arg in args)
+    if key in _reported_legacy_problems:
+        return
+    _reported_legacy_problems.add(key)
+    logger.warning(message + '; save the configuration to store the replacement', *args)
+
+
 def _legacy_chart_definition(index, definition):
     """Replace unusable legacy slot values so one bad entry cannot block loading the configuration."""
     definition = dict(definition)
     if definition['source'] not in SENSOR_SOURCES + METADATA_SOURCES:
         default_source = 'sensor_user_{0}'.format(index + 9)
-        logger.warning('Legacy chart slot %d uses unknown source %r; using %s',
-                       index, definition['source'], default_source)
+        _warn_legacy_once('Legacy chart slot %d uses unknown source %r; using %s',
+                          index, definition['source'], default_source)
         definition['source'] = default_source
     minimum = definition['min']
     if minimum is not None:
@@ -97,7 +110,7 @@ def _legacy_chart_definition(index, definition):
             if not math.isfinite(minimum):
                 raise ValueError(minimum)
         except (TypeError, ValueError):
-            logger.warning('Legacy chart slot %d has invalid minimum %r; using 0', index, definition['min'])
+            _warn_legacy_once('Legacy chart slot %d has invalid minimum %r; using 0', index, definition['min'])
             minimum = 0.0
         definition['min'] = minimum
     return definition

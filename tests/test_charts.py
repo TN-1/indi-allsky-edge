@@ -128,7 +128,10 @@ def test_production_config_load_and_save_migrate_legacy_charts():
     assert len(migrate_chart_configuration({})['CUSTOM']) == 9
 
 
-def test_legacy_migration_replaces_only_unusable_slot_values(caplog):
+def test_legacy_migration_replaces_only_unusable_slot_values(caplog, monkeypatch):
+    import indi_allsky.charts as charts_module
+
+    monkeypatch.setattr(charts_module, '_reported_legacy_problems', set())
     legacy = {'CUSTOM_SLOT_1': 'sensor_user_25', 'CUSTOM_SLOT_1_MIN': -20,
               'CUSTOM_SLOT_2': 'removed_sensor', 'CUSTOM_SLOT_3_MIN': 'cold',
               'CUSTOM_SLOT_4_MIN': '-5', 'CUSTOM_SLOT_5_MIN': float('nan'), 'CUSTOM_SLOT_6_MIN': True,
@@ -143,6 +146,52 @@ def test_legacy_migration_replaces_only_unusable_slot_values(caplog):
     assert validate_chart_configuration(migrated)['VISIBLE_IDS'] == ['custom_2', 'stars']
     assert validate_chart_configuration(migrated)['SAVED_IMAGE_IDS'] == ['custom_3']
     assert migrate_chart_configuration({'CHARTS': migrated}) == migrated
+
+
+def test_unsaved_bad_legacy_slot_warns_once_across_config_reloads_until_saved(caplog, monkeypatch):
+    import indi_allsky.charts as charts_module
+
+    monkeypatch.setattr(charts_module, '_reported_legacy_problems', set())
+    tree = ast.parse((ROOT / 'indi_allsky/config.py').read_text(encoding='utf-8'))
+    owner = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == 'IndiAllSkyConfig')
+    methods = [node for node in owner.body if isinstance(node, ast.FunctionDef) and node.name in ('__init__', 'save')]
+    namespace = {'__name__': 'indi_allsky.config', 'Path': Path, 'IndiAllSkyDbUserTable': MagicMock()}
+    exec(compile(ast.Module(body=methods, type_ignores=[]), 'production-chart-reload', 'exec'), namespace)
+    stored = [{'CHARTS': {'CUSTOM_SLOT_2': 'removed_sensor', 'CUSTOM_SLOT_3_MIN': 'cold'}}]
+
+    def load():
+        # Mirrors BaseView, which builds a fresh configuration object for every web request.
+        entry = SimpleNamespace(id=len(stored), level=1, createDate=datetime.now(), data=stored[-1])
+        configuration = SimpleNamespace(base_config={}, _getConfigEntry=lambda: entry)
+        configuration._decrypt_passwords = lambda: configuration._config
+        namespace['__init__'](configuration)
+        return configuration
+
+    def legacy_warnings():
+        return [record.getMessage() for record in caplog.records if 'Legacy chart slot' in record.getMessage()]
+
+    with caplog.at_level(logging.WARNING, logger='indi_allsky'):
+        configurations = [load() for request_index in range(5)]
+    assert len(legacy_warnings()) == 2
+    assert all('save the configuration' in message for message in legacy_warnings())
+    assert all(configuration._config['CHARTS'] == configurations[0]._config['CHARTS']
+               for configuration in configurations)
+
+    configuration = configurations[-1]
+    configuration.config = configuration._config
+    configuration._validateConfig = lambda: None
+    configuration._encryptPasswords = lambda: (configuration.config, False)
+    configuration._setConfigEntry = lambda config, *args: (
+        stored.append(json.loads(json.dumps(config))) or SimpleNamespace(id=len(stored)))
+    namespace['save'](configuration, 'admin', 'Store chart migration')
+    caplog.clear()
+    monkeypatch.setattr(charts_module, '_reported_legacy_problems', set())
+    with caplog.at_level(logging.WARNING, logger='indi_allsky'):
+        reloaded = load()
+    assert legacy_warnings() == []
+    assert not any(key.startswith('CUSTOM_SLOT_') for key in stored[-1]['CHARTS'])
+    assert [(definition['source'], definition['min']) for definition in reloaded._config['CHARTS']['CUSTOM'][1:3]] == [
+        ('sensor_user_11', 0.0), ('sensor_user_12', 0.0)]
 
 
 def test_custom_chart_count_is_not_fixed_to_ten():
