@@ -1956,7 +1956,7 @@ $( document ).ready(function() {
             return $('#' + id).val() === 'blinka_rain_sensor_fc37';
         });
         $('#TEMP_SENSOR__FC37_ACTIVE_LOW').prop('disabled', !fc37Selected);
-        $('#fc37-sensor-settings').toggle(fc37Selected);
+        $('#fc37-sensor-settings').toggleClass('tw:hidden', !fc37Selected);
     }
 
     $('#TEMP_SENSOR__A_CLASSNAME, #TEMP_SENSOR__B_CLASSNAME, #TEMP_SENSOR__C_CLASSNAME, #TEMP_SENSOR__D_CLASSNAME, #TEMP_SENSOR__E_CLASSNAME, #TEMP_SENSOR__F_CLASSNAME').on('change', updateFc37Visibility);
