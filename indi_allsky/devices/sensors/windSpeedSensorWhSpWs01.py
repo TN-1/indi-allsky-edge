@@ -11,7 +11,7 @@ logger = logging.getLogger('indi_allsky')
 
 class WindSpeedSensorWhSpWs01(SensorBase):
 
-    KMH_PER_HZ = 2.4
+    MPS_PER_HZ = 2.4 / 3.6  # 2.4 km/h per Hz
 
     METADATA = {
         'name': 'WH-SP-WS01 Cup Anemometer',
@@ -64,7 +64,7 @@ class WindSpeedSensorWhSpWs01(SensorBase):
                 self.input_device = None
             raise SensorException('Unable to initialize WH-SP-WS01 sensor on pin %s: %s' % (pin_1_name, str(e))) from e
 
-        logger.warning('[%s] Initialized WH-SP-WS01 cup anemometer on pin %s with pull-up', self.name, pin_1_name)
+        logger.info('[%s] Initialized WH-SP-WS01 cup anemometer on pin %s with pull-up', self.name, pin_1_name)
 
 
     def _count_pulse(self):
@@ -73,13 +73,11 @@ class WindSpeedSensorWhSpWs01(SensorBase):
 
 
     def _convert_wind_speed(self, wind_speed_mps):
-        display_unit = self.config.get('WINDSPEED_DISPLAY')
-        conversions = {
+        convert = {
             'mph': self.mps2miph,
             'knots': self.mps2knots,
             'kph': self.mps2kmph,
-        }
-        convert = conversions.get(display_unit)
+        }.get(self.config.get('WINDSPEED_DISPLAY'))
         return convert(wind_speed_mps) if convert else wind_speed_mps
 
 
@@ -99,7 +97,7 @@ class WindSpeedSensorWhSpWs01(SensorBase):
         if elapsed <= 0:
             wind_speed_mps = 0.0
         else:
-            wind_speed_mps = (pulse_count / elapsed) * (self.KMH_PER_HZ / 3.6)
+            wind_speed_mps = (pulse_count / elapsed) * self.MPS_PER_HZ
 
         wind_speed = self._convert_wind_speed(wind_speed_mps)
 
