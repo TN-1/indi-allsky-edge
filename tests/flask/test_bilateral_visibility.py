@@ -45,7 +45,8 @@ def test_bilateral_rows_include_fields_and_start_hidden():
                 rows = parser.fields[field + suffix]
                 assert len(rows) == 1
                 assert rows[0]["id"] == ("bilateral-settings-day" if suffix else "bilateral-settings")
-                assert rows[0]["style"] == "display: none;"
+                assert "tw:hidden" in rows[0]["class"].split()
+                assert "style" not in rows[0]
 
 
 def test_bilateral_visibility():
