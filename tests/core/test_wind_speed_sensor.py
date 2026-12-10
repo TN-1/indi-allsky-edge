@@ -173,7 +173,8 @@ def test_windspeed_settings_group_visibility_and_units(sensor_slot, classname, u
     windspeed_control = display_units.split('<div class="tw:flex tw:flex-col tw:gap-1">')[3].split('</div>', 1)[0]
     rendered_control = Environment(autoescape=True).from_string(windspeed_control).render(form_config=form_type(**form_data))
 
-    assert 'style="display: none;"' in group.split('>', 1)[0]
+    assert 'class="tw:hidden ' in group.split('>', 1)[0]
+    assert 'style=' not in group.split('>', 1)[0]
     assert 'data-sensor-classname="blinka_wind_speed_sensor_wh_sp_ws01"' in group.split('>', 1)[0]
     assert 'WH-SP-WS01 Cup Anemometer' in group
     assert 'global Wind Speed Display setting' in Environment().filters['striptags'](group)

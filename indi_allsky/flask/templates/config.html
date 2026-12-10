@@ -923,7 +923,7 @@ function updateWindSpeedSensorVisibility() {
     const hasWindSensor = ['A', 'B', 'C', 'D', 'E', 'F'].some(sensorSlot =>
         $('#TEMP_SENSOR__' + sensorSlot + '_CLASSNAME').val() === sensorClassname
     );
-    settings.toggle(hasWindSensor);
+    settings.toggleClass('tw:hidden', !hasWindSensor);
 }
 
 ['A', 'B', 'C', 'D', 'E', 'F'].forEach(sensorSlot => {
