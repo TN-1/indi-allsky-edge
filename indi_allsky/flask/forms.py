@@ -3490,12 +3490,48 @@ def TEMP_SENSOR__AMBIENTWEATHER_APPLICATIONKEY_validator(form, field):
     pass
 
 
+_SENSOR_CLASS_FIELDS = (
+    'TEMP_SENSOR__A_CLASSNAME',
+    'TEMP_SENSOR__B_CLASSNAME',
+    'TEMP_SENSOR__C_CLASSNAME',
+    'TEMP_SENSOR__D_CLASSNAME',
+    'TEMP_SENSOR__E_CLASSNAME',
+    'TEMP_SENSOR__F_CLASSNAME',
+)
+
+
+def _is_sensor_selected(form, classname):
+    return any(
+        getattr(form, f).data == classname
+        for f in _SENSOR_CLASS_FIELDS
+        if hasattr(form, f)
+    )
+
+
 def TEMP_SENSOR__ECOWITT_APIKEY_validator(form, field):
-    pass
+    if _is_sensor_selected(form, 'temp_api_ecowitt') and not (field.data or '').strip():
+        raise ValidationError('Ecowitt API Key is required when Ecowitt API is selected')
 
 
 def TEMP_SENSOR__ECOWITT_APPLICATIONKEY_validator(form, field):
-    pass
+    if _is_sensor_selected(form, 'temp_api_ecowitt') and not (field.data or '').strip():
+        raise ValidationError('Ecowitt Application Key is required when Ecowitt API is selected')
+
+
+def TEMP_SENSOR__ECOWITT_LOCAL_HOST_validator(form, field):
+    host = (field.data or '').strip()
+    if not host:
+        if _is_sensor_selected(form, 'temp_api_ecowitt_local'):
+            raise ValidationError('Ecowitt Local Gateway Host/IP is required')
+        return
+
+    if re.search(r'\s', host):
+        raise ValidationError('Invalid host or IP address')
+
+    if '://' in host:
+        parsed = urlparse(host)
+        if parsed.scheme not in ('http', 'https') or not parsed.netloc:
+            raise ValidationError('URL must use http:// or https:// with a valid host')
 
 
 def TEMP_SENSOR__TEMPEST_APIKEY_validator(form, field):
@@ -3520,6 +3556,8 @@ def TEMP_SENSOR__TEMPEST_DEVICE_SERIAL_validator(form, field):
 
 def TEMP_SENSOR__MACADDRESS_validator(form, field):
     if not field.data:
+        if field.name == 'TEMP_SENSOR__ECOWITT_MACADDRESS' and _is_sensor_selected(form, 'temp_api_ecowitt'):
+            raise ValidationError('Ecowitt Device MAC Address is required when Ecowitt API is selected')
         return
 
     macaddress_regex = r'^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$'
@@ -4321,6 +4359,7 @@ class IndiAllskyConfigForm(FlaskForm):
             ('temp_api_astrospheric', 'Astrospheric API (6 slots)'),
             ('temp_api_ambientweather', 'AmbientWeather API (10 slots)'),
             ('temp_api_ecowitt', 'Ecowitt API (10)'),
+            ('temp_api_ecowitt_local', 'Ecowitt Local API (10)'),
             ('temp_api_tempest', 'Tempest Weather API (10 slots)'),
             ('temp_udp_tempest', 'Tempest Local UDP (10 slots)'),
         ),
@@ -5406,6 +5445,7 @@ class IndiAllskyConfigForm(FlaskForm):
     TEMP_SENSOR__ECOWITT_APIKEY         = PasswordField('Ecowitt API Key', widget=PasswordInput(hide_value=False), validators=[TEMP_SENSOR__ECOWITT_APIKEY_validator], render_kw={'autocomplete' : 'new-password'})
     TEMP_SENSOR__ECOWITT_APPLICATIONKEY = PasswordField('Ecowitt Application Key', widget=PasswordInput(hide_value=False), validators=[TEMP_SENSOR__ECOWITT_APPLICATIONKEY_validator], render_kw={'autocomplete' : 'new-password'})
     TEMP_SENSOR__ECOWITT_MACADDRESS     = StringField('Ecowitt Device MAC Address', validators=[TEMP_SENSOR__MACADDRESS_validator])
+    TEMP_SENSOR__ECOWITT_LOCAL_HOST     = StringField('Ecowitt Local Gateway Host/IP', validators=[TEMP_SENSOR__ECOWITT_LOCAL_HOST_validator])
     TEMP_SENSOR__TEMPEST_APIKEY         = PasswordField('Tempest Personal Access Token', widget=PasswordInput(hide_value=False), validators=[TEMP_SENSOR__TEMPEST_APIKEY_validator], render_kw={'autocomplete' : 'new-password'})
     TEMP_SENSOR__TEMPEST_STATION_ID     = StringField('Tempest Station ID (optional)', validators=[TEMP_SENSOR__TEMPEST_STATION_ID_validator])
     TEMP_SENSOR__TEMPEST_DEVICE_SERIAL  = StringField('Tempest Device Serial (optional)', validators=[TEMP_SENSOR__TEMPEST_DEVICE_SERIAL_validator])

@@ -858,6 +858,7 @@ class IndiAllSkyConfigBase(object):
             "ECOWITT_APPLICATIONKEY"   : "",
             "ECOWITT_APPLICATIONKEY_E" : "",
             "ECOWITT_MACADDRESS"       : "",
+            "ECOWITT_LOCAL_HOST"       : "",
             "TEMPEST_APIKEY"           : "",
             "TEMPEST_APIKEY_E"         : "",
             "TEMPEST_STATION_ID"       : "",
