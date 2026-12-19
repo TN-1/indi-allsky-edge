@@ -33,7 +33,6 @@ from .. import asi676mc
 from .. import asi676mc_calibration
 from .. import dark_automation
 from ..sensor_slots import SENSOR_LETTERS, SENSOR_FIELDS, sensor_form_data
-from ..processing import ImageProcessor
 from ..charts import build_chart_data, chart_definitions, chart_editor_context, chart_overlay_context, chart_page_context, validate_chart_configuration
 from ..lens_solver import IndiAllSkyLensSolver
 from ..lens_solver import parseSolverRequestValues
@@ -6579,6 +6578,8 @@ class Fits2JpegView(BaseView):
 
         hdulist.close()
 
+        from ..processing import ImageProcessor
+
         image_processor = ImageProcessor(
             p_config,
             position_av,
@@ -11233,6 +11234,8 @@ class JsonImageProcessingView(JsonView):
         astro_av = Array('f', [0.0, 0.0, 0.0])
 
         hdulist.close()
+
+        from ..processing import ImageProcessor
 
         image_processor = ImageProcessor(
             p_config,
