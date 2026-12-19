@@ -474,9 +474,22 @@ class SensorWorker(Process):
                     if sensor_data.get('rain_24h') is not None:
                         self.sensors_user_av[constants.SENSOR_USER_RAIN_24H] = float(sensor_data['rain_24h'])
 
-                    _map_sensor_readings(sensor, sensor_data, self.sensors_user_av)
+                    _map_sensor_readings(sensor, {**sensor_data, 'data': []}, self.sensors_user_av)
+
+                    for i, v in enumerate(sensor_data['data']):
+                        if v is None:
+                            self.sensors_user_av[sensor.slot + i] = float('nan')
+                        else:
+                            try:
+                                self.sensors_user_av[sensor.slot + i] = float(v)
+                            except (TypeError, ValueError):
+                                self.sensors_user_av[sensor.slot + i] = float('nan')
             except SensorReadException as e:
                 logger.error('SensorReadException: {0:s}'.format(str(e)))
+                with self.sensors_user_av.get_lock():
+                    slot_count = sensor.METADATA.get('count', 1)
+                    for i in range(slot_count):
+                        self.sensors_user_av[sensor.slot + i] = float('nan')
             except OSError as e:
                 logger.error('Sensor OSError: {0:s}'.format(str(e)))
             except IOError as e:
