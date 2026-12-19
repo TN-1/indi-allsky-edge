@@ -104,6 +104,17 @@ def get_fan_configs(config):
     return fan_configs
 
 
+def _record_sensor_read_times(read_times, sensor, read_count):
+    # Caller must hold the sensor values lock.
+    if read_times is None:
+        return
+
+    read_time = time.monotonic()
+    for offset in range(sensor.METADATA['count']):
+        index = sensor.slot + offset
+        if 0 <= index < len(read_times):
+            read_times[index] = read_time if offset < read_count else 0.0
+
 ### lgpio module appears to not be thread safe when using with multiprocessing
 
 class SensorWorker(Process):
@@ -117,6 +128,7 @@ class SensorWorker(Process):
         sensors_user_av,
         night_av,
         astro_av,
+        sensors_user_read_time_av=None,
     ):
         super(SensorWorker, self).__init__()
 
@@ -128,6 +140,7 @@ class SensorWorker(Process):
 
         self.sensors_temp_av = sensors_temp_av
         self.sensors_user_av = sensors_user_av
+        self.sensors_user_read_time_av = sensors_user_read_time_av
         self.astro_av = astro_av
         self.night_av = night_av
         self.night = None  # None forces day/night change at startup
@@ -645,34 +658,42 @@ class SensorWorker(Process):
         # update sensor readings
         with tracer.start_as_current_span('sensor.update'):
             for sensor in self.sensors:
+                read_times_recorded = False
                 try:
                     sensor_data = sensor.update()
 
                     with self.sensors_user_av.get_lock():
-                        if not isinstance(sensor_data.get('wind_speed'), type(None)):
-                            self.sensors_user_av[constants.SENSOR_USER_WIND_SPEED] = float(sensor_data['wind_speed'])
+                        read_count = 0
+                        try:
+                            if not isinstance(sensor_data.get('wind_speed'), type(None)):
+                                self.sensors_user_av[constants.SENSOR_USER_WIND_SPEED] = float(sensor_data['wind_speed'])
 
-                        if sensor_data.get('rain_rate') is not None:
-                            self.sensors_user_av[constants.SENSOR_USER_RAIN_RATE] = float(sensor_data['rain_rate'])
+                            if sensor_data.get('rain_rate') is not None:
+                                self.sensors_user_av[constants.SENSOR_USER_RAIN_RATE] = float(sensor_data['rain_rate'])
 
-                        if sensor_data.get('rain_24h') is not None:
-                            self.sensors_user_av[constants.SENSOR_USER_RAIN_24H] = float(sensor_data['rain_24h'])
+                            if sensor_data.get('rain_24h') is not None:
+                                self.sensors_user_av[constants.SENSOR_USER_RAIN_24H] = float(sensor_data['rain_24h'])
 
-                    _map_sensor_readings(sensor, {**sensor_data, 'data': []}, self.sensors_user_av)
+                            _map_sensor_readings(sensor, {**sensor_data, 'data': []}, self.sensors_user_av)
 
-                    with self.sensors_user_av.get_lock():
-                        for i, v in enumerate(sensor_data['data']):
-                            if v is None:
-                                continue  # Keep the last measurement for an unavailable channel.
-                            try:
-                                val_f = float(v)
-                                self.sensors_user_av[sensor.slot + i] = val_f
-                                otel_inst['sensor_value'].set(
-                                    val_f,
-                                    {'sensor.name': sensor.__class__.__name__, 'sensor.slot': str(sensor.slot + i)},
-                                )
-                            except (TypeError, ValueError):
-                                self.sensors_user_av[sensor.slot + i] = float('nan')
+                            for i, v in enumerate(sensor_data['data']):
+                                if v is None:
+                                    continue  # Keep the last measurement for an unavailable channel.
+                                try:
+                                    val_f = float(v)
+                                    self.sensors_user_av[sensor.slot + i] = val_f
+                                    otel_inst['sensor_value'].set(
+                                        val_f,
+                                        {'sensor.name': sensor.__class__.__name__, 'sensor.slot': str(sensor.slot + i)},
+                                    )
+                                except (TypeError, ValueError):
+                                    self.sensors_user_av[sensor.slot + i] = float('nan')
+
+                            read_count = len(sensor_data['data'])
+                        finally:
+                            if self.sensors_user_read_time_av is not None:
+                                _record_sensor_read_times(self.sensors_user_read_time_av, sensor, read_count)
+                                read_times_recorded = True
                 except SensorReadException as e:
                     logger.error('SensorReadException: {0:s}'.format(str(e)))
                     with self.sensors_user_av.get_lock():
@@ -687,6 +708,10 @@ class SensorWorker(Process):
                     logger.error('Sensor slot error: {0:s}'.format(str(e)))
                 except Exception as e:
                     logger.exception('Sensor update exception on %s: %s', getattr(sensor, 'name', 'unknown'), str(e))
+                finally:
+                    if not read_times_recorded and self.sensors_user_read_time_av is not None:
+                        with self.sensors_user_av.get_lock():
+                            _record_sensor_read_times(self.sensors_user_read_time_av, sensor, 0)
 
 
     def check_dew_heater_thresholds(self):
