@@ -198,6 +198,9 @@ class SensorWorker(Process):
         signal.signal(signal.SIGINT, self.sigint_handler_worker)
         #signal.signal(signal.SIGALRM, self.sigalarm_handler_worker)
 
+        from .otel import init_otel
+        init_otel(service_name='indi-allsky', component='sensor-worker', loggers=[logger])
+
 
         ### use this as a method to log uncaught exceptions
         try:
@@ -531,44 +534,55 @@ class SensorWorker(Process):
 
 
     def update_sensors(self):
+        from .otel import get_pipeline_instruments, get_tracer
+        tracer = get_tracer('indi_allsky.sensor')
+        otel_inst = get_pipeline_instruments()
+
         # update sensor readings
-        for sensor in self.sensors:
-            try:
-                sensor_data = sensor.update()
+        with tracer.start_as_current_span('sensor.update'):
+            for sensor in self.sensors:
+                try:
+                    sensor_data = sensor.update()
 
-                with self.sensors_user_av.get_lock():
-                    if not isinstance(sensor_data.get('wind_speed'), type(None)):
-                        self.sensors_user_av[constants.SENSOR_USER_WIND_SPEED] = float(sensor_data['wind_speed'])
+                    with self.sensors_user_av.get_lock():
+                        if not isinstance(sensor_data.get('wind_speed'), type(None)):
+                            self.sensors_user_av[constants.SENSOR_USER_WIND_SPEED] = float(sensor_data['wind_speed'])
 
-                    if sensor_data.get('rain_rate') is not None:
-                        self.sensors_user_av[constants.SENSOR_USER_RAIN_RATE] = float(sensor_data['rain_rate'])
+                        if sensor_data.get('rain_rate') is not None:
+                            self.sensors_user_av[constants.SENSOR_USER_RAIN_RATE] = float(sensor_data['rain_rate'])
 
-                    if sensor_data.get('rain_24h') is not None:
-                        self.sensors_user_av[constants.SENSOR_USER_RAIN_24H] = float(sensor_data['rain_24h'])
+                        if sensor_data.get('rain_24h') is not None:
+                            self.sensors_user_av[constants.SENSOR_USER_RAIN_24H] = float(sensor_data['rain_24h'])
 
                     _map_sensor_readings(sensor, {**sensor_data, 'data': []}, self.sensors_user_av)
 
-                    for i, v in enumerate(sensor_data['data']):
-                        if v is None:
-                            continue  # Keep the last measurement for an unavailable channel.
-                        try:
-                            self.sensors_user_av[sensor.slot + i] = float(v)
-                        except (TypeError, ValueError):
+                    with self.sensors_user_av.get_lock():
+                        for i, v in enumerate(sensor_data['data']):
+                            if v is None:
+                                continue  # Keep the last measurement for an unavailable channel.
+                            try:
+                                val_f = float(v)
+                                self.sensors_user_av[sensor.slot + i] = val_f
+                                otel_inst['sensor_value'].set(
+                                    val_f,
+                                    {'sensor.name': sensor.__class__.__name__, 'sensor.slot': str(sensor.slot + i)},
+                                )
+                            except (TypeError, ValueError):
+                                self.sensors_user_av[sensor.slot + i] = float('nan')
+                except SensorReadException as e:
+                    logger.error('SensorReadException: {0:s}'.format(str(e)))
+                    with self.sensors_user_av.get_lock():
+                        slot_count = sensor.METADATA.get('count', 1)
+                        for i in range(slot_count):
                             self.sensors_user_av[sensor.slot + i] = float('nan')
-            except SensorReadException as e:
-                logger.error('SensorReadException: {0:s}'.format(str(e)))
-                with self.sensors_user_av.get_lock():
-                    slot_count = sensor.METADATA.get('count', 1)
-                    for i in range(slot_count):
-                        self.sensors_user_av[sensor.slot + i] = float('nan')
-            except OSError as e:
-                logger.error('Sensor OSError: {0:s}'.format(str(e)))
-            except IOError as e:
-                logger.error('Sensor IOError: {0:s}'.format(str(e)))
-            except IndexError as e:
-                logger.error('Sensor slot error: {0:s}'.format(str(e)))
-            except Exception as e:
-                logger.exception('Sensor update exception on %s: %s', getattr(sensor, 'name', 'unknown'), str(e))
+                except OSError as e:
+                    logger.error('Sensor OSError: {0:s}'.format(str(e)))
+                except IOError as e:
+                    logger.error('Sensor IOError: {0:s}'.format(str(e)))
+                except IndexError as e:
+                    logger.error('Sensor slot error: {0:s}'.format(str(e)))
+                except Exception as e:
+                    logger.exception('Sensor update exception on %s: %s', getattr(sensor, 'name', 'unknown'), str(e))
 
 
     def check_dew_heater_thresholds(self):
