@@ -1,4 +1,5 @@
 import os
+import time
 import json
 import mimetypes
 from pathlib import Path
@@ -136,7 +137,7 @@ def create_app():
         with app.app_context():
             if app.config.get('OIDC_CLIENT_ID'):
                 client_kwargs = {
-                    'scope': app.config.get('OIDC_SCOPES', 'openid email profile offline_access'),
+                    'scope': app.config.get('OIDC_SCOPES', 'openid email profile'),
                 }
 
                 if app.config.get('OIDC_PKCE', True):
@@ -167,39 +168,68 @@ def create_app():
 
 
     @app.before_request
-    def refresh_oidc_token():
+    def check_oidc_session():
         from flask_login import current_user, logout_user
         from flask import redirect, url_for, request, session
-        import time
 
+        if not current_user.is_authenticated:
+            return
 
-        # Skip for static files and common public assets to save DB hits
-        # Note: This should not be necessary since the web server serves static content and images directly, bypassing gunicorn
-        #app.logger.info('Request path: %s', request.path)
+        # Skip for static files and common public assets to save processing
         if '/static/' in request.path or request.path.endswith(('.png', '.jpg', '.jpeg', '.gif', '.ico', '.css', '.js', '.mp4')):
             return
 
+        user_data = dict(current_user.data) if current_user.data else {}
+        if user_data.get('idp') == 'oidc':
+            now_ts = int(time.time())
+            session_sid = session.get('oidc_sid')
+            session_login_time = session.get('oidc_login_time', 0)
+            user_logged_out_at = user_data.get('oidc_logged_out_at', 0)
+            revoked_sids = user_data.get('oidc_revoked_sids', {})
 
-        # Check session cache first to avoid DB hits
-        if current_user.is_authenticated and session.get('oidc_expires_at'):
-            if time.time() + 60 < session['oidc_expires_at']:
-                return
+            is_revoked = False
+            if session_sid and session_sid in revoked_sids:
+                is_revoked = True
+            elif user_logged_out_at and session_login_time <= user_logged_out_at:
+                is_revoked = True
 
+            session_timeout = app.config.get('OIDC_SESSION_TIMEOUT', 21600)  # default 6 hours
+            if not is_revoked and session_timeout > 0:
+                last_active = session.get('oidc_last_active') or session_login_time
+                if last_active and (now_ts - last_active > session_timeout):
+                    app.logger.info(
+                        'Logging out user %s due to OIDC session inactivity timeout (%ds)',
+                        current_user.username,
+                        session_timeout,
+                    )
+                    is_revoked = True
 
-        if current_user.is_authenticated:
-            if current_user.data:
-                current_user_data = dict(current_user.data)
-            else:
-                current_user_data = dict()
-        else:
-            current_user_data = dict()
+            if is_revoked:
+                app.logger.info('Logging out user %s due to OIDC session termination', current_user.username)
+                session.clear()
+                logout_user()
 
+                if request.endpoint and request.endpoint.startswith('auth_indi_allsky.'):
+                    return
 
-        if current_user.is_authenticated and current_user_data.get('oidc_token'):
+                resp = redirect(url_for('auth_indi_allsky.login_view'))
+                remember_cookie = app.config.get('REMEMBER_COOKIE_NAME', 'remember_token')
+                resp.delete_cookie(
+                    remember_cookie,
+                    domain=app.config.get('REMEMBER_COOKIE_DOMAIN'),
+                    path=app.config.get('REMEMBER_COOKIE_PATH', '/')
+                )
+                return resp
+
+            # Update last activity timestamp for non-background polling requests
+            if not request.path.endswith(('/notification', '/notifications', '/system_stats')):
+                session['oidc_last_active'] = now_ts
+
+        if current_user.is_authenticated and user_data.get('oidc_token'):
             from .misc import decrypt_json_secret, encrypt_json_secret
             password_key = app.config.get('PASSWORD_KEY', '')
             try:
-                token = decrypt_json_secret(current_user_data['oidc_token'], password_key)
+                token = decrypt_json_secret(user_data['oidc_token'], password_key)
             except Exception:
                 token = {}
             # check expiration (with 60s buffer)
@@ -227,10 +257,10 @@ def create_app():
 
                         # Use a copy to ensure SQLAlchemy detects the change
                         if password_key and password_key != 'CHANGEME':
-                            current_user_data['oidc_token'] = encrypt_json_secret(dict(token), password_key)
+                            user_data['oidc_token'] = encrypt_json_secret(dict(token), password_key)
                         else:
-                            current_user_data['oidc_token'] = dict(token)
-                        current_user.data = current_user_data
+                            user_data['oidc_token'] = dict(token)
+                        current_user.data = user_data
                         db.session.commit()
 
                         session['oidc_expires_at'] = token.get('expires_at')
