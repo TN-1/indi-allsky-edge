@@ -1,17 +1,11 @@
 name: Synthesize & Build Bleeding Edge Release (indi-allsky-edge)
 
 on:
-  schedule:
-    # Nightly compilation at 02:00 UTC
-    - cron: '0 2 * * *'
   push:
     branches:
       - main
     paths:
       - 'manifest.yaml'
-      - 'rebuild.py'
-      - 'patches/**'
-      - 'rr-cache/**'
   workflow_dispatch:
     inputs:
       force_push:
