@@ -1,0 +1,720 @@
+<div class="tab-pane fade" id="nav-devices" role="tabpanel" aria-labelledby="nav-devices-tab">
+    <div class="tw:flex tw:flex-col tw:gap-6">
+
+        <div class="tw:alert tw:alert-info tw:py-2.5 tw:text-xs tw:rounded-[var(--radius-box)] shadow-sm">
+            <i class="tw:icon-[lucide--info] tw:w-4 tw:h-4"></i>
+            <span>Hardware Device support requires Python GPIO modules. Sensor units follow the <a href="#camera-TEMP_DISPLAY" class="tw:link tw:link-info tw:no-underline">Temperature Display</a> setting.</span>
+        </div>
+
+        <!-- Manual & Generic GPIO Controls Card -->
+        <div class="tw:card tw:bg-base-200 tw:border tw:border-base-300 tw:rounded-[var(--radius-box)] shadow-sm config-expert">
+            <div class="tw:card-body tw:p-6 tw:flex tw:flex-col tw:gap-4">
+                <div class="tw:flex tw:items-center tw:justify-between">
+                    <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-widest tw:text-base-content/50">Manual & Generic GPIO Relays</span>
+                    <a href="{{ url_for('indi_allsky.manual_gpio_view') }}" class="tw:link tw:link-info tw:text-xs tw:no-underline">Device Control</a>
+                </div>
+
+                <!-- Manual GPIO Class & Pins -->
+                <div class="tw:grid tw:grid-cols-1 md:tw:grid-cols-4 tw:gap-2 md:tw:gap-4 tw:items-center tw:py-3 tw:border-b tw:border-base-300/60">
+                    <div class="tw:flex tw:flex-col">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.MANUAL_GPIO__A_CLASSNAME.label.text }}</span>
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Select the manual GPIO driver. Avoid GPIOs 1–8 because their internal pull-ups are enabled by default.</span>
+                    </div>
+                    <div class="md:tw:col-span-3 tw:flex tw:flex-col">
+                        {{ form_config.MANUAL_GPIO__A_CLASSNAME(class='tw:select tw:select-bordered tw:select-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="MANUAL_GPIO__A_CLASSNAME-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <div class="tw:grid tw:grid-cols-1 sm:tw:grid-cols-3 tw:gap-4 tw:py-3 tw:border-b tw:border-base-300/60">
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.MANUAL_GPIO__A_PIN_1.label.text }}</span>
+                        {{ form_config.MANUAL_GPIO__A_PIN_1(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Example: 21 (GPIO21 / Pin 40 Raspberry Pi).</span>
+                        <div id="MANUAL_GPIO__A_PIN_1-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.MANUAL_GPIO__A_PIN_2.label.text }}</span>
+                        {{ form_config.MANUAL_GPIO__A_PIN_2(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Example: 25 (GPIO25 / Pin 22 Raspberry Pi).</span>
+                        <div id="MANUAL_GPIO__A_PIN_2-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.MANUAL_GPIO__A_PIN_3.label.text }}</span>
+                        {{ form_config.MANUAL_GPIO__A_PIN_3(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Example: 16 (GPIO16 / Pin 36 Raspberry Pi).</span>
+                        <div id="MANUAL_GPIO__A_PIN_3-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <!-- Generic Day/Night GPIO -->
+                <div class="tw:grid tw:grid-cols-1 md:tw:grid-cols-4 tw:gap-2 md:tw:gap-4 tw:items-center tw:py-3 tw:border-b tw:border-base-300/60">
+                    <div class="tw:flex tw:flex-col">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.GENERIC_GPIO__A_CLASSNAME.label.text }}</span>
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Activates a device/pin at night and off during day (or reversed).</span>
+                    </div>
+                    <div class="md:tw:col-span-3 tw:flex tw:flex-col">
+                        {{ form_config.GENERIC_GPIO__A_CLASSNAME(class='tw:select tw:select-bordered tw:select-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="GENERIC_GPIO__A_CLASSNAME-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <div class="tw:grid tw:grid-cols-1 sm:tw:grid-cols-3 tw:gap-4 tw:pt-2">
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.GENERIC_GPIO__A_I2C_ADDRESS.label.text }}</span>
+                        {{ form_config.GENERIC_GPIO__A_I2C_ADDRESS(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Hexadecimal I²C address, for example 0x77.</span>
+                        <div id="GENERIC_GPIO__A_I2C_ADDRESS-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.GENERIC_GPIO__A_PIN_1.label.text }}</span>
+                        {{ form_config.GENERIC_GPIO__A_PIN_1(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Example: D21 (GPIO21 / Pin 40 Raspberry Pi).</span>
+                        <div id="GENERIC_GPIO__A_PIN_1-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:items-center tw:justify-between tw:p-3 tw:bg-base-100 tw:rounded-[var(--radius-box)] tw:border tw:border-base-300">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.GENERIC_GPIO__A_INVERT_OUTPUT.label.text }}</span>
+                        {{ form_config.GENERIC_GPIO__A_INVERT_OUTPUT(class='tw:toggle tw:toggle-primary tw:toggle-sm') }}
+                        <div id="GENERIC_GPIO__A_INVERT_OUTPUT-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Shutter / Cover Controller Card -->
+        <div class="tw:card tw:bg-base-200 tw:border tw:border-base-300 tw:rounded-[var(--radius-box)] shadow-sm">
+            <div class="tw:card-body tw:p-6 tw:flex tw:flex-col tw:gap-4">
+                <div class="tw:flex tw:items-center tw:justify-between">
+                    <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-widest tw:text-base-content/50">Mechanical Shutter / Cover Controller</span>
+                    <a href="https://github.com/aaronwmorris/indi-allsky/wiki/Shutter-Control" class="tw:link tw:link-info tw:text-xs tw:no-underline" target="_blank">Shutter Wiki</a>
+                </div>
+
+                <div class="tw:grid tw:grid-cols-1 md:tw:grid-cols-4 tw:gap-2 md:tw:gap-4 tw:items-center tw:py-3 tw:border-b tw:border-base-300/60">
+                    <div class="tw:flex tw:flex-col">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.SHUTTER__CLASSNAME.label.text }}</span>
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Select shutter actuator driver</span>
+                    </div>
+                    <div class="md:tw:col-span-3 tw:flex tw:flex-col">
+                        {{ form_config.SHUTTER__CLASSNAME(class='tw:select tw:select-bordered tw:select-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="SHUTTER__CLASSNAME-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <div class="tw:grid tw:grid-cols-1 sm:tw:grid-cols-3 md:tw:grid-cols-3 tw:gap-4">
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.SHUTTER__I2C_ADDRESS.label.text }}</span>
+                        {{ form_config.SHUTTER__I2C_ADDRESS(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="SHUTTER__I2C_ADDRESS-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.SHUTTER__MOTOR_CHANNEL.label.text }}</span>
+                        {{ form_config.SHUTTER__MOTOR_CHANNEL(class='tw:select tw:select-bordered tw:select-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="SHUTTER__MOTOR_CHANNEL-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.SHUTTER__MOTOR_THROTTLE.label.text }}</span>
+                        {{ form_config.SHUTTER__MOTOR_THROTTLE(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="SHUTTER__MOTOR_THROTTLE-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <div class="tw:grid tw:grid-cols-1 sm:tw:grid-cols-2 md:tw:grid-cols-4 tw:gap-4">
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.SHUTTER__PIN_OPEN.label.text }}</span>
+                        {{ form_config.SHUTTER__PIN_OPEN(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="SHUTTER__PIN_OPEN-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.SHUTTER__PIN_CLOSE.label.text }}</span>
+                        {{ form_config.SHUTTER__PIN_CLOSE(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="SHUTTER__PIN_CLOSE-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.SHUTTER__PIN_LIMIT_OPEN.label.text }}</span>
+                        {{ form_config.SHUTTER__PIN_LIMIT_OPEN(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="SHUTTER__PIN_LIMIT_OPEN-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.SHUTTER__PIN_LIMIT_CLOSE.label.text }}</span>
+                        {{ form_config.SHUTTER__PIN_LIMIT_CLOSE(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="SHUTTER__PIN_LIMIT_CLOSE-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <div class="tw:grid tw:grid-cols-1 sm:tw:grid-cols-3 md:tw:grid-cols-5 tw:gap-4">
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.SHUTTER__OPEN_SECONDS.label.text }}</span>
+                        {{ form_config.SHUTTER__OPEN_SECONDS(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="SHUTTER__OPEN_SECONDS-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.SHUTTER__CLOSE_SECONDS.label.text }}</span>
+                        {{ form_config.SHUTTER__CLOSE_SECONDS(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="SHUTTER__CLOSE_SECONDS-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.SHUTTER__DEADTIME_SECONDS.label.text }}</span>
+                        {{ form_config.SHUTTER__DEADTIME_SECONDS(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="SHUTTER__DEADTIME_SECONDS-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.SHUTTER__OPEN_DUTY.label.text }}</span>
+                        {{ form_config.SHUTTER__OPEN_DUTY(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="SHUTTER__OPEN_DUTY-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.SHUTTER__CLOSE_DUTY.label.text }}</span>
+                        {{ form_config.SHUTTER__CLOSE_DUTY(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="SHUTTER__CLOSE_DUTY-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <div class="tw:grid tw:grid-cols-1 sm:tw:grid-cols-2 md:tw:grid-cols-4 tw:gap-4">
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.SHUTTER__SUN_ALT_THRESHOLD.label.text }}</span>
+                        {{ form_config.SHUTTER__SUN_ALT_THRESHOLD(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="SHUTTER__SUN_ALT_THRESHOLD-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.SHUTTER__RAIN_DRY_HOLD_SECONDS.label.text }}</span>
+                        {{ form_config.SHUTTER__RAIN_DRY_HOLD_SECONDS(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="SHUTTER__RAIN_DRY_HOLD_SECONDS-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:items-center tw:justify-between tw:p-3 tw:bg-base-100 tw:rounded-[var(--radius-box)] tw:border tw:border-base-300">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.SHUTTER__INVERT_OUTPUT.label.text }}</span>
+                        {{ form_config.SHUTTER__INVERT_OUTPUT(class='tw:toggle tw:toggle-primary tw:toggle-sm') }}
+                        <div id="SHUTTER__INVERT_OUTPUT-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:items-center tw:justify-between tw:p-3 tw:bg-base-100 tw:rounded-[var(--radius-box)] tw:border tw:border-base-300">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.SHUTTER__CLOSE_ON_RAIN.label.text }}</span>
+                        {{ form_config.SHUTTER__CLOSE_ON_RAIN(class='tw:toggle tw:toggle-primary tw:toggle-sm') }}
+                        <div id="SHUTTER__CLOSE_ON_RAIN-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <div class="tw:grid tw:grid-cols-1 sm:tw:grid-cols-2 md:tw:grid-cols-5 tw:gap-4">
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.SHUTTER__MQTT_TOPIC.label.text }}</span>
+                        {{ form_config.SHUTTER__MQTT_TOPIC(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="SHUTTER__MQTT_TOPIC-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.SHUTTER__MQTT_OPEN_PAYLOAD.label.text }}</span>
+                        {{ form_config.SHUTTER__MQTT_OPEN_PAYLOAD(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="SHUTTER__MQTT_OPEN_PAYLOAD-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.SHUTTER__MQTT_CLOSE_PAYLOAD.label.text }}</span>
+                        {{ form_config.SHUTTER__MQTT_CLOSE_PAYLOAD(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="SHUTTER__MQTT_CLOSE_PAYLOAD-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.SHUTTER__SCRIPT_PATH.label.text }}</span>
+                        {{ form_config.SHUTTER__SCRIPT_PATH(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="SHUTTER__SCRIPT_PATH-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:items-center tw:justify-between tw:p-3 tw:bg-base-100 tw:rounded-[var(--radius-box)] tw:border tw:border-base-300">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.SHUTTER__PAUSE_CAPTURE_WHEN_CLOSED.label.text }}</span>
+                        {{ form_config.SHUTTER__PAUSE_CAPTURE_WHEN_CLOSED(class='tw:toggle tw:toggle-primary tw:toggle-sm') }}
+                        <div id="SHUTTER__PAUSE_CAPTURE_WHEN_CLOSED-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dew Heater Device Controls Card -->
+        <div class="tw:card tw:bg-base-200 tw:border tw:border-base-300 tw:rounded-[var(--radius-box)] shadow-sm">
+            <div class="tw:card-body tw:p-6 tw:flex tw:flex-col tw:gap-4">
+                <div class="tw:flex tw:items-center tw:justify-between">
+                    <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-widest tw:text-base-content/50">Dew Heater Controller</span>
+                    <a href="{{ url_for('indi_allsky.docs_view_page', page='Dew-Heater-Support') }}" class="tw:link tw:link-info tw:text-xs tw:no-underline">Dew Heater Wiki</a>
+                </div>
+
+                <!-- Driver & Pin Setup -->
+                <div class="tw:grid tw:grid-cols-1 md:tw:grid-cols-3 tw:gap-4 tw:py-3 tw:border-b tw:border-base-300/60">
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.DEW_HEATER__CLASSNAME.label.text }}</span>
+                        {{ form_config.DEW_HEATER__CLASSNAME(class='tw:select tw:select-bordered tw:select-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="DEW_HEATER__CLASSNAME-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.DEW_HEATER__I2C_ADDRESS.label.text }}</span>
+                        {{ form_config.DEW_HEATER__I2C_ADDRESS(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Hexadecimal I²C address, for example 0x77.</span>
+                        <div id="DEW_HEATER__I2C_ADDRESS-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.DEW_HEATER__PIN_1.label.text }}</span>
+                        {{ form_config.DEW_HEATER__PIN_1(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Example: D12 (GPIO12 / Pin 32 Raspberry Pi).</span>
+                        <div id="DEW_HEATER__PIN_1-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <!-- Toggles & Duty Cycle -->
+                <div class="tw:grid tw:grid-cols-1 sm:tw:grid-cols-2 md:tw:grid-cols-4 tw:gap-4 tw:py-3 tw:border-b tw:border-base-300/60">
+                    <div class="tw:flex tw:items-center tw:justify-between tw:p-3 tw:bg-base-100 tw:rounded-[var(--radius-box)] tw:border tw:border-base-300 config-expert">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.DEW_HEATER__INVERT_OUTPUT.label.text }}</span>
+                        {{ form_config.DEW_HEATER__INVERT_OUTPUT(class='tw:toggle tw:toggle-primary tw:toggle-sm') }}
+                        <div id="DEW_HEATER__INVERT_OUTPUT-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:items-center tw:justify-between tw:p-3 tw:bg-base-100 tw:rounded-[var(--radius-box)] tw:border tw:border-base-300 config-expert">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.DEW_HEATER__ENABLE_DAY.label.text }}</span>
+                        {{ form_config.DEW_HEATER__ENABLE_DAY(class='tw:toggle tw:toggle-primary tw:toggle-sm') }}
+                        <div id="DEW_HEATER__ENABLE_DAY-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:items-center tw:justify-between tw:p-3 tw:bg-base-100 tw:rounded-[var(--radius-box)] tw:border tw:border-base-300">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.DEW_HEATER__THOLD_ENABLE.label.text }}</span>
+                        {{ form_config.DEW_HEATER__THOLD_ENABLE(class='tw:toggle tw:toggle-primary tw:toggle-sm') }}
+                        <div id="DEW_HEATER__THOLD_ENABLE-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1 config-expert">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.DEW_HEATER__LEVEL_DEF.label.text }}</span>
+                        {{ form_config.DEW_HEATER__LEVEL_DEF(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Default duty cycle of PWM. If you enable dew heater thresholds, this should be set to 0.</span>
+                        <div id="DEW_HEATER__LEVEL_DEF-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <!-- Variable Slots & Manual Targets -->
+                <div id="dew-heater-sensor-settings" class="tw:grid tw:grid-cols-1 md:tw:grid-cols-2 tw:gap-4 tw:py-3 tw:border-b tw:border-base-300/60{% if not form_config.DEW_HEATER__THOLD_ENABLE.data %} tw:hidden{% endif %}">
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.DEW_HEATER__TEMP_USER_VAR_SLOT.label.text }}</span>
+                        {{ form_config.DEW_HEATER__TEMP_USER_VAR_SLOT(class='tw:select tw:select-bordered tw:select-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">User-variable slot containing the current temperature compared with the dew point or manual target. (Last temp: {{ dh_temp_str }})</span>
+                        <div id="DEW_HEATER__TEMP_USER_VAR_SLOT-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.DEW_HEATER__DEWPOINT_USER_VAR_SLOT.label.text }}</span>
+                        {{ form_config.DEW_HEATER__DEWPOINT_USER_VAR_SLOT(class='tw:select tw:select-bordered tw:select-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Last dewpoint: {{ dh_dewpoint_str }} | Delta: {{ dh_temp_delta_str }} | Status: {{ dh_status_str }}</span>
+                        <div id="DEW_HEATER__DEWPOINT_USER_VAR_SLOT-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                </div>
+
+<<<<<<<
+                <div class="tw:grid tw:grid-cols-1 sm:tw:grid-cols-2 tw:gap-4 tw:py-3 tw:border-b tw:border-base-300/60 config-expert">
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+=======
+                <div class="tw:grid tw:grid-cols-1 sm:tw:grid-cols-2 tw:gap-4 tw:py-3 tw:border-b tw:border-base-300/60">
+                    <div id="dew-heater-manual-target-settings" class="tw:flex tw:flex-col tw:gap-1{% if not form_config.DEW_HEATER__THOLD_ENABLE.data %} tw:hidden{% endif %}">
+>>>>>>>
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.DEW_HEATER__MANUAL_TARGET.label.text }}</span>
+                        {{ form_config.DEW_HEATER__MANUAL_TARGET(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Manual target temperature if dew point calculations are not available. 0 = disabled.</span>
+                        <div id="DEW_HEATER__MANUAL_TARGET-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.DEW_HEATER__HOLD_SECONDS.label.text }}</span>
+                        {{ form_config.DEW_HEATER__HOLD_SECONDS(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Prevent Dew Heater status from changing too often.</span>
+                        <div id="DEW_HEATER__HOLD_SECONDS-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <!-- Levels & Thresholds -->
+                <div class="tw:grid tw:grid-cols-1 sm:tw:grid-cols-4 tw:gap-4 tw:pt-2 config-expert">
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.DEW_HEATER__PWM_FREQUENCY.label.text }}</span>
+                        {{ form_config.DEW_HEATER__PWM_FREQUENCY(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Default: 500 - Only used for Hardware PWM.</span>
+                        <div id="DEW_HEATER__PWM_FREQUENCY-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div id="dew-heater-threshold-settings" class="sm:tw:col-span-3 tw:grid tw:grid-cols-1 sm:tw:grid-cols-3 tw:gap-4{% if not form_config.DEW_HEATER__THOLD_ENABLE.data %} tw:hidden{% endif %}">
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.DEW_HEATER__LEVEL_LOW.label.text }}</span>
+                        {{ form_config.DEW_HEATER__LEVEL_LOW(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="DEW_HEATER__LEVEL_LOW-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Diff: {{ dh_target_low_str }}</span>
+                        {{ form_config.DEW_HEATER__THOLD_DIFF_LOW(class='tw:input tw:input-bordered tw:input-sm tw:h-9 tw:bg-base-100 tw:text-base-content tw:w-full tw:mt-1') }}
+                        <div id="DEW_HEATER__THOLD_DIFF_LOW-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.DEW_HEATER__LEVEL_MED.label.text }}</span>
+                        {{ form_config.DEW_HEATER__LEVEL_MED(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="DEW_HEATER__LEVEL_MED-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Diff: {{ dh_target_med_str }}</span>
+                        {{ form_config.DEW_HEATER__THOLD_DIFF_MED(class='tw:input tw:input-bordered tw:input-sm tw:h-9 tw:bg-base-100 tw:text-base-content tw:w-full tw:mt-1') }}
+                        <div id="DEW_HEATER__THOLD_DIFF_MED-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.DEW_HEATER__LEVEL_HIGH.label.text }}</span>
+                        {{ form_config.DEW_HEATER__LEVEL_HIGH(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="DEW_HEATER__LEVEL_HIGH-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Diff: {{ dh_target_high_str }}</span>
+                        {{ form_config.DEW_HEATER__THOLD_DIFF_HIGH(class='tw:input tw:input-bordered tw:input-sm tw:h-9 tw:bg-base-100 tw:text-base-content tw:w-full tw:mt-1') }}
+                        <div id="DEW_HEATER__THOLD_DIFF_HIGH-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Fan Device Controls Card -->
+        <div class="tw:card tw:bg-base-200 tw:border tw:border-base-300 tw:rounded-[var(--radius-box)] shadow-sm">
+            <div class="tw:card-body tw:p-6 tw:flex tw:flex-col tw:gap-4">
+                <div class="tw:flex tw:items-center tw:justify-between">
+                    <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-widest tw:text-base-content/50">Cooling Fan Controller</span>
+                    <a href="{{ url_for('indi_allsky.docs_view_page', page='Fan-Control') }}" class="tw:link tw:link-info tw:text-xs tw:no-underline">Fan Wiki</a>
+                </div>
+
+                <!-- Driver & Pin Setup -->
+                <div class="tw:grid tw:grid-cols-1 md:tw:grid-cols-3 tw:gap-4 tw:py-3 tw:border-b tw:border-base-300/60">
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.FAN__CLASSNAME.label.text }}</span>
+                        {{ form_config.FAN__CLASSNAME(class='tw:select tw:select-bordered tw:select-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Select the fan-control driver.</span>
+                        <div id="FAN__CLASSNAME-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.FAN__I2C_ADDRESS.label.text }}</span>
+                        {{ form_config.FAN__I2C_ADDRESS(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Hexadecimal I²C address, for example 0x77.</span>
+                        <div id="FAN__I2C_ADDRESS-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.FAN__PIN_1.label.text }}</span>
+                        {{ form_config.FAN__PIN_1(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Example: D13 (GPIO13 / Pin 33 Raspberry Pi).</span>
+                        <div id="FAN__PIN_1-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <!-- Toggles & Duty Cycle -->
+                <div class="tw:grid tw:grid-cols-1 sm:tw:grid-cols-2 md:tw:grid-cols-4 tw:gap-4 tw:py-3 tw:border-b tw:border-base-300/60">
+                    <div class="tw:flex tw:items-center tw:justify-between tw:p-3 tw:bg-base-100 tw:rounded-[var(--radius-box)] tw:border tw:border-base-300 config-expert">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.FAN__INVERT_OUTPUT.label.text }}</span>
+                        {{ form_config.FAN__INVERT_OUTPUT(class='tw:toggle tw:toggle-primary tw:toggle-sm') }}
+                        <div id="FAN__INVERT_OUTPUT-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:items-center tw:justify-between tw:p-3 tw:bg-base-100 tw:rounded-[var(--radius-box)] tw:border tw:border-base-300 config-expert">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.FAN__ENABLE_NIGHT.label.text }}</span>
+                        {{ form_config.FAN__ENABLE_NIGHT(class='tw:toggle tw:toggle-primary tw:toggle-sm') }}
+                        <div id="FAN__ENABLE_NIGHT-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:items-center tw:justify-between tw:p-3 tw:bg-base-100 tw:rounded-[var(--radius-box)] tw:border tw:border-base-300">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.FAN__THOLD_ENABLE.label.text }}</span>
+                        {{ form_config.FAN__THOLD_ENABLE(class='tw:toggle tw:toggle-primary tw:toggle-sm') }}
+                        <div id="FAN__THOLD_ENABLE-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1 config-expert">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.FAN__LEVEL_DEF.label.text }}</span>
+                        {{ form_config.FAN__LEVEL_DEF(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Default duty cycle of PWM. If you enable fan thresholds, this should be set to 0.</span>
+                        <div id="FAN__LEVEL_DEF-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <!-- Target Temp & Variables -->
+                <div class="tw:grid tw:grid-cols-1 md:tw:grid-cols-3 tw:gap-4 tw:py-3 tw:border-b tw:border-base-300/60">
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.FAN__TEMP_USER_VAR_SLOT.label.text }}</span>
+                        {{ form_config.FAN__TEMP_USER_VAR_SLOT(class='tw:select tw:select-bordered tw:select-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">User-variable slot containing the current temperature compared with the fan target. (Last temp: {{ fan_temp_str }})</span>
+                        <div id="FAN__TEMP_USER_VAR_SLOT-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.FAN__TARGET.label.text }}</span>
+                        {{ form_config.FAN__TARGET(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Delta: {{ fan_temp_delta_str }} | Status: {{ fan_status_str }}</span>
+                        <div id="FAN__TARGET-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1 config-expert">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.FAN__HOLD_SECONDS.label.text }}</span>
+                        {{ form_config.FAN__HOLD_SECONDS(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Prevent Fan status from changing too often.</span>
+                        <div id="FAN__HOLD_SECONDS-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <!-- Levels & Thresholds -->
+                <div class="tw:grid tw:grid-cols-1 sm:tw:grid-cols-4 tw:gap-4 tw:pt-2 config-expert">
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.FAN__PWM_FREQUENCY.label.text }}</span>
+                        {{ form_config.FAN__PWM_FREQUENCY(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Default: 500.</span>
+                        <div id="FAN__PWM_FREQUENCY-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.FAN__LEVEL_LOW.label.text }}</span>
+                        {{ form_config.FAN__LEVEL_LOW(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="FAN__LEVEL_LOW-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Diff: {{ fan_target_low_str }}</span>
+                        {{ form_config.FAN__THOLD_DIFF_LOW(class='tw:input tw:input-bordered tw:input-sm tw:h-9 tw:bg-base-100 tw:text-base-content tw:w-full tw:mt-1') }}
+                        <div id="FAN__THOLD_DIFF_LOW-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.FAN__LEVEL_MED.label.text }}</span>
+                        {{ form_config.FAN__LEVEL_MED(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="FAN__LEVEL_MED-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Diff: {{ fan_target_med_str }}</span>
+                        {{ form_config.FAN__THOLD_DIFF_MED(class='tw:input tw:input-bordered tw:input-sm tw:h-9 tw:bg-base-100 tw:text-base-content tw:w-full tw:mt-1') }}
+                        <div id="FAN__THOLD_DIFF_MED-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.FAN__LEVEL_HIGH.label.text }}</span>
+                        {{ form_config.FAN__LEVEL_HIGH(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="FAN__LEVEL_HIGH-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Diff: {{ fan_target_high_str }}</span>
+                        {{ form_config.FAN__THOLD_DIFF_HIGH(class='tw:input tw:input-bordered tw:input-sm tw:h-9 tw:bg-base-100 tw:text-base-content tw:w-full tw:mt-1') }}
+                        <div id="FAN__THOLD_DIFF_HIGH-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <!-- Additional Fans (List) -->
+                <div class="tw:pt-4 tw:border-t tw:border-base-300/60 tw:flex tw:flex-col tw:gap-4">
+                    <div class="tw:flex tw:items-center tw:justify-between">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-widest tw:text-base-content/60">Additional Fans</span>
+                        <button type="button" id="add_fan_btn" class="tw:btn tw:btn-outline tw:btn-primary tw:btn-xs tw:gap-1">
+                            <i class="tw:icon-[lucide--plus] tw:w-3.5 tw:h-3.5"></i>
+                            Add Fan
+                        </button>
+                    </div>
+                    <div id="additional_fans_container" class="tw:flex tw:flex-col tw:gap-4"></div>
+                </div>
+
+            </div>
+        </div>
+
+        <script type="text/javascript">
+        (function() {
+            const initialExtraFans = {{ fans_extra | default([]) | tojson }};
+
+            function renderExtraFanCard(fan, idx) {
+                const fanNum = idx + 2;
+                const card = $('<div class="extra-fan-entry tw:p-4 tw:rounded-[var(--radius-box)] tw:bg-base-300/40 tw:border tw:border-base-300 tw:flex tw:flex-col tw:gap-3" />');
+
+                const header = $('<div class="tw:flex tw:items-center tw:justify-between" />');
+                header.append($('<span class="extra-fan-title tw:text-xs tw:font-bold tw:uppercase tw:tracking-wider" />').text('Fan ' + fanNum));
+                const removeBtn = $('<button type="button" class="tw:btn tw:btn-ghost tw:btn-xs tw:text-error">Remove</button>');
+                removeBtn.on('click', function() {
+                    card.remove();
+                    $('#additional_fans_container .extra-fan-title').each(function(i) {
+                        $(this).text('Fan ' + (i + 2));
+                    });
+                });
+                header.append(removeBtn);
+                card.append(header);
+
+                const row1 = $('<div class="tw:grid tw:grid-cols-1 md:tw:grid-cols-3 tw:gap-3" />');
+                const clsSelect = $('<select class="extra-fan-classname tw:select tw:select-bordered tw:select-sm tw:h-10 tw:bg-base-100 tw:text-base-content tw:w-full" />')
+                    .html($('#FAN__CLASSNAME').html())
+                    .val(fan.CLASSNAME || '');
+                row1.append($('<div class="tw:flex tw:flex-col tw:gap-1"><span class="tw:text-[0.625rem] tw:font-bold tw:uppercase">Driver</span></div>').append(clsSelect));
+                row1.append($('<div class="tw:flex tw:flex-col tw:gap-1"><span class="tw:text-[0.625rem] tw:font-bold tw:uppercase">I2C Address</span></div>').append($('<input type="text" class="extra-fan-i2c tw:input tw:input-bordered tw:input-sm tw:h-10 tw:bg-base-100 tw:text-base-content tw:w-full" />').val(fan.I2C_ADDRESS || '0x11')));
+                row1.append($('<div class="tw:flex tw:flex-col tw:gap-1"><span class="tw:text-[0.625rem] tw:font-bold tw:uppercase">Pin 1</span></div>').append($('<input type="text" class="extra-fan-pin1 tw:input tw:input-bordered tw:input-sm tw:h-10 tw:bg-base-100 tw:text-base-content tw:w-full" />').val(fan.PIN_1 || 'D13')));
+                card.append(row1);
+
+                const row2 = $('<div class="tw:grid tw:grid-cols-1 md:tw:grid-cols-4 tw:gap-3" />');
+                row2.append($('<div class="tw:flex tw:items-center tw:justify-between tw:p-2 tw:rounded tw:bg-base-100/50"><span class="tw:text-[0.625rem] tw:font-bold tw:uppercase">Invert Output</span></div>').append($('<input type="checkbox" class="extra-fan-invert tw:toggle tw:toggle-primary tw:toggle-sm" />').prop('checked', Boolean(fan.INVERT_OUTPUT))));
+                row2.append($('<div class="tw:flex tw:items-center tw:justify-between tw:p-2 tw:rounded tw:bg-base-100/50"><span class="tw:text-[0.625rem] tw:font-bold tw:uppercase">Enable Night</span></div>').append($('<input type="checkbox" class="extra-fan-night tw:toggle tw:toggle-primary tw:toggle-sm" />').prop('checked', Boolean(fan.ENABLE_NIGHT))));
+                row2.append($('<div class="tw:flex tw:items-center tw:justify-between tw:p-2 tw:rounded tw:bg-base-100/50"><span class="tw:text-[0.625rem] tw:font-bold tw:uppercase">Thresholds</span></div>').append($('<input type="checkbox" class="extra-fan-thold tw:toggle tw:toggle-primary tw:toggle-sm" />').prop('checked', Boolean(fan.THOLD_ENABLE))));
+                row2.append($('<div class="tw:flex tw:flex-col tw:gap-1"><span class="tw:text-[0.625rem] tw:font-bold tw:uppercase">Default Level %</span></div>').append($('<input type="number" class="extra-fan-def tw:input tw:input-bordered tw:input-sm tw:h-9 tw:bg-base-100 tw:text-base-content tw:w-full" />').val(fan.LEVEL_DEF ?? 0)));
+                card.append(row2);
+
+                const row3 = $('<div class="tw:grid tw:grid-cols-1 md:tw:grid-cols-4 tw:gap-3" />');
+                const slotSelect = $('<select class="extra-fan-slot tw:select tw:select-bordered tw:select-sm tw:h-10 tw:bg-base-100 tw:text-base-content tw:w-full" />')
+                    .html($('#FAN__TEMP_USER_VAR_SLOT').html())
+                    .val(fan.TEMP_USER_VAR_SLOT || 'sensor_user_10');
+                row3.append($('<div class="tw:flex tw:flex-col tw:gap-1"><span class="tw:text-[0.625rem] tw:font-bold tw:uppercase">Temp Sensor Slot</span></div>').append(slotSelect));
+                row3.append($('<div class="tw:flex tw:flex-col tw:gap-1"><span class="tw:text-[0.625rem] tw:font-bold tw:uppercase">Target Temp</span></div>').append($('<input type="number" step="0.1" class="extra-fan-target tw:input tw:input-bordered tw:input-sm tw:h-10 tw:bg-base-100 tw:text-base-content tw:w-full" />').val(fan.TARGET ?? 30.0)));
+                row3.append($('<div class="tw:flex tw:flex-col tw:gap-1"><span class="tw:text-[0.625rem] tw:font-bold tw:uppercase">Hold Seconds</span></div>').append($('<input type="number" class="extra-fan-hold tw:input tw:input-bordered tw:input-sm tw:h-10 tw:bg-base-100 tw:text-base-content tw:w-full" />').val(fan.HOLD_SECONDS ?? 0)));
+                row3.append($('<div class="tw:flex tw:flex-col tw:gap-1"><span class="tw:text-[0.625rem] tw:font-bold tw:uppercase">PWM Frequency</span></div>').append($('<input type="number" class="extra-fan-pwm tw:input tw:input-bordered tw:input-sm tw:h-10 tw:bg-base-100 tw:text-base-content tw:w-full" />').val(fan.PWM_FREQUENCY ?? 500)));
+                card.append(row3);
+
+                const row4 = $('<div class="tw:grid tw:grid-cols-1 sm:tw:grid-cols-3 tw:gap-3" />');
+                row4.append($('<div class="tw:flex tw:flex-col tw:gap-1"><span class="tw:text-[0.625rem] tw:font-bold tw:uppercase">Low Level / Diff</span></div>')
+                    .append($('<input type="number" class="extra-fan-lvl-low tw:input tw:input-bordered tw:input-sm tw:h-9 tw:bg-base-100 tw:text-base-content tw:w-full" />').val(fan.LEVEL_LOW ?? 33))
+                    .append($('<input type="number" class="extra-fan-diff-low tw:input tw:input-bordered tw:input-sm tw:h-9 tw:bg-base-100 tw:text-base-content tw:w-full" />').val(fan.THOLD_DIFF_LOW ?? -10)));
+                row4.append($('<div class="tw:flex tw:flex-col tw:gap-1"><span class="tw:text-[0.625rem] tw:font-bold tw:uppercase">Med Level / Diff</span></div>')
+                    .append($('<input type="number" class="extra-fan-lvl-med tw:input tw:input-bordered tw:input-sm tw:h-9 tw:bg-base-100 tw:text-base-content tw:w-full" />').val(fan.LEVEL_MED ?? 66))
+                    .append($('<input type="number" class="extra-fan-diff-med tw:input tw:input-bordered tw:input-sm tw:h-9 tw:bg-base-100 tw:text-base-content tw:w-full" />').val(fan.THOLD_DIFF_MED ?? -5)));
+                row4.append($('<div class="tw:flex tw:flex-col tw:gap-1"><span class="tw:text-[0.625rem] tw:font-bold tw:uppercase">High Level / Diff</span></div>')
+                    .append($('<input type="number" class="extra-fan-lvl-high tw:input tw:input-bordered tw:input-sm tw:h-9 tw:bg-base-100 tw:text-base-content tw:w-full" />').val(fan.LEVEL_HIGH ?? 100))
+                    .append($('<input type="number" class="extra-fan-diff-high tw:input tw:input-bordered tw:input-sm tw:h-9 tw:bg-base-100 tw:text-base-content tw:w-full" />').val(fan.THOLD_DIFF_HIGH ?? 0)));
+                card.append(row4);
+
+                return card;
+            }
+
+            window.collectAdditionalFans = function() {
+                const list = [];
+                $('#additional_fans_container .extra-fan-entry').each(function() {
+                    const el = $(this);
+                    list.push({
+                        'CLASSNAME': el.find('.extra-fan-classname').val() || '',
+                        'I2C_ADDRESS': el.find('.extra-fan-i2c').val() || '0x11',
+                        'PIN_1': el.find('.extra-fan-pin1').val() || 'D13',
+                        'INVERT_OUTPUT': el.find('.extra-fan-invert').prop('checked'),
+                        'ENABLE_NIGHT': el.find('.extra-fan-night').prop('checked'),
+                        'THOLD_ENABLE': el.find('.extra-fan-thold').prop('checked'),
+                        'LEVEL_DEF': parseInt(el.find('.extra-fan-def').val() || '0', 10),
+                        'TEMP_USER_VAR_SLOT': el.find('.extra-fan-slot').val() || 'sensor_user_10',
+                        'TARGET': parseFloat(el.find('.extra-fan-target').val() || '30.0'),
+                        'HOLD_SECONDS': parseInt(el.find('.extra-fan-hold').val() || '0', 10),
+                        'PWM_FREQUENCY': parseInt(el.find('.extra-fan-pwm').val() || '500', 10),
+                        'LEVEL_LOW': parseInt(el.find('.extra-fan-lvl-low').val() || '33', 10),
+                        'LEVEL_MED': parseInt(el.find('.extra-fan-lvl-med').val() || '66', 10),
+                        'LEVEL_HIGH': parseInt(el.find('.extra-fan-lvl-high').val() || '100', 10),
+                        'THOLD_DIFF_LOW': parseInt(el.find('.extra-fan-diff-low').val() || '-10', 10),
+                        'THOLD_DIFF_MED': parseInt(el.find('.extra-fan-diff-med').val() || '-5', 10),
+                        'THOLD_DIFF_HIGH': parseInt(el.find('.extra-fan-diff-high').val() || '0', 10),
+                    });
+                });
+                return list;
+            };
+
+            $(document).ready(function() {
+                const container = $('#additional_fans_container');
+                initialExtraFans.forEach((fan, idx) => {
+                    container.append(renderExtraFanCard(fan, idx));
+                });
+
+                $('#add_fan_btn').on('click', function() {
+                    const idx = container.children('.extra-fan-entry').length;
+                    container.append(renderExtraFanCard({}, idx));
+                });
+            });
+        })();
+        </script>
+
+        <!-- Focuser & Hardware Device MQTT Card -->
+        <div class="tw:card tw:bg-base-200 tw:border tw:border-base-300 tw:rounded-[var(--radius-box)] shadow-sm config-expert">
+            <div class="tw:card-body tw:p-6 tw:flex tw:flex-col tw:gap-4">
+                <div class="tw:flex tw:items-center tw:justify-between">
+                    <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-widest tw:text-base-content/50">Focuser Driver & Device MQTT Telemetry</span>
+                    <a href="{{ url_for('indi_allsky.docs_view_page', page='Focuser-Device') }}" class="tw:link tw:link-info tw:text-xs tw:no-underline">Focuser Wiki</a>
+                </div>
+
+                <!-- Focuser Driver & GPIO Pins -->
+                <div class="tw:grid tw:grid-cols-1 md:tw:grid-cols-3 tw:gap-4 tw:py-3 tw:border-b tw:border-base-300/60">
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.FOCUSER__CLASSNAME.label.text }}</span>
+                        {{ form_config.FOCUSER__CLASSNAME(class='tw:select tw:select-bordered tw:select-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Select the focuser driver.</span>
+                        <div id="FOCUSER__CLASSNAME-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.FOCUSER__I2C_ADDRESS.label.text }}</span>
+                        {{ form_config.FOCUSER__I2C_ADDRESS(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">Hexadecimal I²C address, for example 0x77.</span>
+                        <div id="FOCUSER__I2C_ADDRESS-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.FOCUSER__GEAR_MOTOR_TEETH.label.text }}</span>
+                        {{ form_config.FOCUSER__GEAR_MOTOR_TEETH(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-xs tw:text-base-content/60">Count the teeth on the external gears only. The motor&#39;s own gearbox is already counted.</span>
+                        <div id="FOCUSER__GEAR_MOTOR_TEETH-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.FOCUSER__GEAR_LENS_TEETH.label.text }}</span>
+                        {{ form_config.FOCUSER__GEAR_LENS_TEETH(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-xs tw:text-base-content/60">Count the teeth on the external gears only. The motor&#39;s own gearbox is already counted.</span>
+                        <div id="FOCUSER__GEAR_LENS_TEETH-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.FOCUSER__TRAVEL_LIMIT_LENS_DEGREES.label.text }}</span>
+                        {{ form_config.FOCUSER__TRAVEL_LIMIT_LENS_DEGREES(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-xs tw:text-base-content/60">How far the lens ring may turn each way from where a focus session starts.</span>
+                        <div id="FOCUSER__TRAVEL_LIMIT_LENS_DEGREES-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">{{ form_config.FOCUSER__BACKLASH_DEGREES.label.text }}</span>
+                        {{ form_config.FOCUSER__BACKLASH_DEGREES(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-xs tw:text-base-content/60">How far the motor turns before the lens starts to move when it changes direction.</span>
+                        <div id="FOCUSER__BACKLASH_DEGREES-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/80">Focuser GPIO Pins</span>
+                        <div class="tw:grid tw:grid-cols-2 tw:gap-2">
+                            <div>
+                                {{ form_config.FOCUSER__GPIO_PIN_1(class='tw:input tw:input-bordered tw:input-sm tw:h-9 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                                <span class="tw:text-[0.625rem] tw:text-base-content/40">Example: D17 (GPIO17 / Pin 11 Raspberry Pi).</span>
+                                <div id="FOCUSER__GPIO_PIN_1-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                            </div>
+                            <div>
+                                {{ form_config.FOCUSER__GPIO_PIN_2(class='tw:input tw:input-bordered tw:input-sm tw:h-9 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                                <span class="tw:text-[0.625rem] tw:text-base-content/40">Example: D18 (GPIO18 / Pin 12 Raspberry Pi).</span>
+                                <div id="FOCUSER__GPIO_PIN_2-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                            </div>
+                            <div>
+                                {{ form_config.FOCUSER__GPIO_PIN_3(class='tw:input tw:input-bordered tw:input-sm tw:h-9 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                                <span class="tw:text-[0.625rem] tw:text-base-content/40">Example: D27 (GPIO27 / Pin 13 Raspberry Pi).</span>
+                                <div id="FOCUSER__GPIO_PIN_3-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                            </div>
+                            <div>
+                                {{ form_config.FOCUSER__GPIO_PIN_4(class='tw:input tw:input-bordered tw:input-sm tw:h-9 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                                <span class="tw:text-[0.625rem] tw:text-base-content/40">Example: D22 (GPIO22 / Pin 15 Raspberry Pi).</span>
+                                <div id="FOCUSER__GPIO_PIN_4-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Device MQTT Broker Settings -->
+                <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:tracking-wider tw:text-base-content/60 tw:mt-2">Device MQTT Connection</span>
+                <div class="tw:grid tw:grid-cols-1 md:tw:grid-cols-3 tw:gap-4">
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:text-base-content/80">{{ form_config.DEVICE__MQTT_HOST.label.text }}</span>
+                        {{ form_config.DEVICE__MQTT_HOST(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="DEVICE__MQTT_HOST-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:text-base-content/80">{{ form_config.DEVICE__MQTT_PORT.label.text }}</span>
+                        {{ form_config.DEVICE__MQTT_PORT(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <span class="tw:text-[0.625rem] tw:text-base-content/40">MQTT port - 8883 = TLS, 1883 = standard.</span>
+                        <div id="DEVICE__MQTT_PORT-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:text-base-content/80">{{ form_config.DEVICE__MQTT_QOS.label.text }}</span>
+                        {{ form_config.DEVICE__MQTT_QOS(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="DEVICE__MQTT_QOS-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <div class="tw:grid tw:grid-cols-1 md:tw:grid-cols-2 tw:gap-4">
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:text-base-content/80">{{ form_config.DEVICE__MQTT_TRANSPORT.label.text }}</span>
+                        {{ form_config.DEVICE__MQTT_TRANSPORT(class='tw:select tw:select-bordered tw:select-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="DEVICE__MQTT_TRANSPORT-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:text-base-content/80">{{ form_config.DEVICE__MQTT_PROTOCOL.label.text }}</span>
+                        {{ form_config.DEVICE__MQTT_PROTOCOL(class='tw:select tw:select-bordered tw:select-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="DEVICE__MQTT_PROTOCOL-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <div class="tw:grid tw:grid-cols-1 md:tw:grid-cols-2 tw:gap-4">
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:text-base-content/80">{{ form_config.DEVICE__MQTT_USERNAME.label.text }}</span>
+                        {{ form_config.DEVICE__MQTT_USERNAME(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="DEVICE__MQTT_USERNAME-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:flex-col tw:gap-1">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:text-base-content/80">{{ form_config.DEVICE__MQTT_PASSWORD.label.text }}</span>
+                        {{ form_config.DEVICE__MQTT_PASSWORD(class='tw:input tw:input-bordered tw:input-sm tw:h-11 tw:bg-base-100 tw:text-base-content tw:w-full') }}
+                        <div id="DEVICE__MQTT_PASSWORD-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <div class="tw:grid tw:grid-cols-1 sm:tw:grid-cols-2 tw:gap-4">
+                    <div class="tw:flex tw:items-center tw:justify-between tw:p-3 tw:bg-base-100 tw:rounded-[var(--radius-box)] tw:border tw:border-base-300">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:text-base-content/80">{{ form_config.DEVICE__MQTT_TLS.label.text }}</span>
+                        {{ form_config.DEVICE__MQTT_TLS(class='tw:toggle tw:toggle-primary tw:toggle-sm') }}
+                        <div id="DEVICE__MQTT_TLS-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                    <div class="tw:flex tw:items-center tw:justify-between tw:p-3 tw:bg-base-100 tw:rounded-[var(--radius-box)] tw:border tw:border-base-300">
+                        <span class="tw:text-[0.625rem] tw:font-bold tw:uppercase tw:text-base-content/80">{{ form_config.DEVICE__MQTT_CERT_BYPASS.label.text }}</span>
+                        {{ form_config.DEVICE__MQTT_CERT_BYPASS(class='tw:toggle tw:toggle-primary tw:toggle-sm') }}
+                        <div id="DEVICE__MQTT_CERT_BYPASS-error" class="tw:text-error tw:text-xs tw:mt-1" style="display: none;"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div><!-- end devices tab -->
