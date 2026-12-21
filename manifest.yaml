@@ -95,10 +95,6 @@ pull_requests:
     title: "Align portable all-sky cameras and their sky products from the stars"
     author: "Rob0xFF"
 
-  - id: 3346
-    title: "Keep TSL2591 light readings usable through twilight"
-    author: "Rob0xFF"
-
   - id: 3355
     title: "Add WeatherFlow Tempest REST API and local UDP sensor support"
     author: "TN-1"
