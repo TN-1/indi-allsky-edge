@@ -477,6 +477,12 @@ class SensorWorker(Process):
                     if not isinstance(sensor_data.get('wind_speed'), type(None)):
                         self.sensors_user_av[constants.SENSOR_USER_WIND_SPEED] = float(sensor_data['wind_speed'])
 
+                    if sensor_data.get('rain_rate') is not None:
+                        self.sensors_user_av[constants.SENSOR_USER_RAIN_RATE] = float(sensor_data['rain_rate'])
+
+                    if sensor_data.get('rain_24h') is not None:
+                        self.sensors_user_av[constants.SENSOR_USER_RAIN_24H] = float(sensor_data['rain_24h'])
+
                     _map_sensor_readings(sensor, {**sensor_data, 'data': []}, self.sensors_user_av)
 
                     for i, v in enumerate(sensor_data['data']):
