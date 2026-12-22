@@ -434,6 +434,7 @@ class CaptureWorker(Process):
 
 
         ### main loop starts
+        capture_paused_state = False
         while True:
             loop_start_time = time.time()
 
@@ -582,6 +583,13 @@ class CaptureWorker(Process):
                 self.getGpsPosition()
 
 
+                shutter_cfg = self.config.get('SHUTTER', {})
+                shutter_closed_pause = (
+                    bool(shutter_cfg.get('CLASSNAME'))
+                    and bool(shutter_cfg.get('PAUSE_CAPTURE_WHEN_CLOSED'))
+                    and str(self._miscDb.getState('SHUTTER_STATE', default='unknown')).lower() == 'closed'
+                )
+
                 if self.config.get('CAPTURE_PAUSE'):
                     logger.warning('*** CAPTURE PAUSED ***')
 
@@ -589,6 +597,7 @@ class CaptureWorker(Process):
                     self._miscDb.setState('WATCHDOG', int(now_time))
                     self._miscDb.setState('STATUS', constants.STATUS_PAUSED)
                     current_status = constants.STATUS_PAUSED
+                    capture_paused_state = True
 
                     if self._shutdown:
                         logger.warning('Shutting down')
@@ -603,6 +612,27 @@ class CaptureWorker(Process):
                     focus_sleep(self, 31)  # prime number; a focus session start ends the wait
                     continue
 
+                elif shutter_closed_pause:
+                    logger.info('Shutter closed, pausing capture')
+
+                    now_time = time.time()
+                    self._miscDb.setState('WATCHDOG', int(now_time))
+                    self._miscDb.setState('STATUS', constants.STATUS_PAUSED)
+                    capture_paused_state = True
+
+                    if self._shutdown:
+                        logger.warning('Shutting down')
+                        self.indiclient.disableCcdCooler()  # safety
+
+                        self.indiclient.disconnectServer()
+
+                        logger.warning('Goodbye')
+                        return
+
+
+                    time.sleep(15)
+                    continue
+
                 elif not self.night and not self.config.get('DAYTIME_CAPTURE'):
                     logger.info('Daytime capture disabled')
                     self.generate_timelapse_flag = False
@@ -615,6 +645,7 @@ class CaptureWorker(Process):
                     self._miscDb.setState('WATCHDOG', int(now_time))
                     self._miscDb.setState('STATUS', constants.STATUS_SLEEPING)
                     current_status = constants.STATUS_SLEEPING
+                    capture_paused_state = True
 
                     if self._shutdown:
                         logger.warning('Shutting down')
@@ -632,6 +663,12 @@ class CaptureWorker(Process):
                 elif current_status != constants.STATUS_RUNNING:
                     self._miscDb.setState('STATUS', constants.STATUS_RUNNING)
                     current_status = constants.STATUS_RUNNING
+
+
+                if capture_paused_state:
+                    logger.info('Capture resumed, restoring STATUS to RUNNING')
+                    self._miscDb.setState('STATUS', constants.STATUS_RUNNING)
+                    capture_paused_state = False
 
 
                 # check exposure state every 5 minutes
