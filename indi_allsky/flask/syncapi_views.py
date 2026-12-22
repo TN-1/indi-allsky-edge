@@ -1,7 +1,10 @@
 import time
 import math
+import fcntl
+import filecmp
 from datetime import datetime
 from datetime import timedelta
+from datetime import timezone
 from pathlib import Path
 import hashlib
 import hmac
@@ -21,11 +24,13 @@ from flask import current_app as app
 from .. import constants
 
 from .base_views import BaseView
+from .miscDb import image_capture_offset
 
 from . import db
 
 from .models import IndiAllSkyDbCameraTable
 from .models import IndiAllSkyDbImageTable
+from .models import IndiAllSkyDbLongTermKeogramTable
 from .models import IndiAllSkyDbVideoTable
 from .models import IndiAllSkyDbMiniVideoTable
 from .models import IndiAllSkyDbKeogramTable
@@ -731,14 +736,6 @@ class SyncApiImageView(SyncApiBaseImageView):
 
 
     def processPost(self, camera, image_metadata, tmp_file_p, overwrite=False):
-        if image_metadata.get('keogram_pixels'):
-            # do not offset timestamp
-            self._miscDb.add_long_term_keogram_data(
-                image_metadata['createDate'],
-                camera.id,
-                image_metadata['keogram_pixels'],
-            )
-
         return super(SyncApiImageView, self).processPost(camera, image_metadata, tmp_file_p, overwrite=overwrite)
 
 
