@@ -283,3 +283,7 @@ def sync_env(tmp_path, monkeypatch, request):
                                     config=config, camera=camera, asset=asset, thumbnail=thumbnail, run=run,
                                     transport=transport, errors=exceptions, calls=calls, send=send, load=load, receiver=receiver,
                                     save_schedule=save_schedule)
+
+
+def pytest_configure(config):
+    config.addinivalue_line('markers', 'app: needs Flask and the web requirements (run with -m app)')
